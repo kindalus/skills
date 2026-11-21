@@ -27,54 +27,53 @@ This skill defines a portable, harness-agnostic specification for a two-line ter
    - `min_gap` is `2` columns.
    - `visible_len` MUST strip ANSI escape sequences and count terminal cell widths.
    - Avoid double-width emojis; use single-width Unicode glyphs (`●`, `▓`, `░`, `↻`, `·`, `│`) so alignment stays exact across terminals and fonts.
-3. **Framing:** either a single-line Unicode box (`┌─┐│└─┘`, `inner_width = W - 2`) or a borderless top hairline (`─` across `W`, `inner_width = W`), keeping a 1-space outer margin on both left and right ends of each content line.
+3. **No frame:** print only the two content lines. Do not draw a box (`┌─┐│└─┘`), top or bottom rules (`─`), or vertical borders around them. The only vertical bar on the status bar is the `│` separator between `5h` and `7d`.
+4. **Right-edge safety margin:** a line that fills the last column of `W` gets clipped on the right in some harnesses. Their status row is narrower than the width they report, because of padding, indentation, or a scrollbar. Whenever there is enough space, keep the right cluster clear of the edge:
+   ```text
+   R           = 2 if W >= 42 else 0      # right safety margin, dropped only at the hard floor
+   inner_width = W - R
+   ```
+   - `W` MUST be the width the status row really has. If the harness reports the full terminal width but pads or indents the row, subtract that padding first. For example, Claude Code passes the full terminal width in `$COLUMNS` and indents the status row.
+   - Never let the right cluster reach column `W` while `W >= 42`. Truncating `pwd` or applying a breakpoint degradation is always better than clipping the right edge.
 
 ---
 
 ## Responsive Layout Blueprints
 
-Let `W` be the current terminal or pane width in columns (updated on `SIGWINCH` / resize).
+Let `W` be the width available to the status row, in columns (updated on `SIGWINCH` / resize). Breakpoints are evaluated on `W`. Lines are laid out on `inner_width = W - R`, so in every example below each line ends 2 columns before `W`.
 
 ### Wide (`W ≥ 80`) — Full Mode
 
-Example at `111 cols`:
+Example at `W = 111` (lines are 109 columns wide):
 
 ```text
-┌─────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ ~/workspace/src/github.com/acme/project                                [Ultra] gemini-4-neon · effort: high │
-│ ● ctx 42% (420k/1M) ▓▓▓▓░░░░░░                                      ● 5h 18% ▓░░░░ ↻2h │ ● 7d 64% ▓▓▓░░ ↻3d │
-└─────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+~/workspace/src/github.com/acme/project                                  [Ultra] gemini-4-neon · effort: high
+● ctx 42% (420k/1M) ▓▓▓▓░░░░░░                                        ● 5h 18% ▓░░░░ ↻2h │ ● 7d 64% ▓▓▓░░ ↻3d
 ```
 
-Example at `80 cols` (all indicators remain visible; only `pwd` middle-truncates):
+Example at `W = 80` (lines are 78 columns wide; every indicator stays visible and `pwd` middle-truncates only when it has to):
 
 ```text
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ ~/.../acme/project                      [Ultra] gemini-4-neon · effort: high │
-│ ● ctx 42% (420k/1M) ▓▓▓▓░░░░░░       ● 5h 18% ▓░░░░ ↻2h │ ● 7d 64% ▓▓▓░░ ↻3d │
-└──────────────────────────────────────────────────────────────────────────────┘
+~/workspace/src/github.com/acme/project   [Ultra] gemini-4-neon · effort: high
+● ctx 42% (420k/1M) ▓▓▓▓░░░░░░         ● 5h 18% ▓░░░░ ↻2h │ ● 7d 64% ▓▓▓░░ ↻3d
 ```
 
 ### Narrow (`60 ≤ W ≤ 79`) — Compact Bars & Effort
 
-Example at `60 cols`:
+Example at `W = 60` (lines are 58 columns wide):
 
 ```text
-┌──────────────────────────────────────────────────────────┐
-│ ~/.../acme/project          [Ultra] gemini-4-neon (high) │
-│ ● ctx 42% (420k/1M) ▓▓░░░░   ● 5h 18% ↻2h │ ● 7d 64% ↻3d │
-└──────────────────────────────────────────────────────────┘
+~/.../acme/project            [Ultra] gemini-4-neon (high)
+● ctx 42% (420k/1M) ▓▓▓░░░     ● 5h 18% ↻2h │ ● 7d 64% ↻3d
 ```
 
 ### Ultra-Narrow (`W < 60`) — Essential Text Fallback
 
-Example at `48 cols`:
+Example at `W = 48` (lines are 46 columns wide):
 
 ```text
-┌──────────────────────────────────────────────┐
-│ .../project        [Ultra] gemini-4-neon (H) │
-│ ctx 42% 420k/1M          5h 18% │ 7d 64% ↻3d │
-└──────────────────────────────────────────────┘
+~/.../acme/project   [Ultra] gemini-4-neon (H)
+ctx 42% 420k/1M            5h 18% │ 7d 64% ↻3d
 ```
 
 ---
@@ -85,7 +84,7 @@ Example at `48 cols`:
 
 | Element | Side | Format by Breakpoint (`Wide` / `Narrow` / `Ultra`) | Requirements & Fallback |
 | :--- | :--- | :--- | :--- |
-| **`pwd`** | Left | Full path with `~` for `$HOME` → middle-truncated (`~/.../parent/repo`) → `.../basename` | Compute `max_pwd = inner_width - visible_len(right) - min_gap - 2` (accounting for 1-space outer margins). Truncate middle segments first, always preserving the trailing directory name when possible. Style: muted/dim. |
+| **`pwd`** | Left | Full path with `~` for `$HOME` → middle-truncated (`~/.../parent/repo`) → `.../basename` | Compute `max_pwd = inner_width - visible_len(right) - min_gap` (`inner_width` already excludes the right safety margin). Truncate middle segments first, always preserving the trailing directory name when possible. Style: muted/dim. |
 | **`subscription`** | Right (1st) | `[<Tier>]` across all breakpoints (e.g., `[Ultra]`, `[Pro]`, `[Max]`, `[Team]`, `[API]`) | Short plan/tier badge before the model name. Style: subtle accent (e.g., dim cyan or magenta). Omit completely (including brackets) if the harness cannot determine the subscription tier. |
 | **`model`** | Right (2nd) | `<model-id>` across all breakpoints (e.g., `gemini-4-neon`, `claude-opus-4-6`) | Active model identifier. Style: primary/emphasized (bold or default foreground). |
 | **`effort`** | Right (3rd) | `· effort: <level>` / `(<level>)` / `(<initial>)` | Reasoning/thinking effort level (e.g., `low`, `medium`, `high`, `max`, `xhigh` → `L`, `M`, `H`, `M+`/`X`). Style: secondary. Omit cleanly when the active model or harness does not support effort levels. |
@@ -167,7 +166,7 @@ When reducing `W`, apply degradations strictly in this order before allowing any
    - Drop parentheses around token size (`(420k/1M)` → `420k/1M`).
    - Drop the `5h` reset countdown (retain `7d` reset countdown `↻<rem>`).
    - Compact `(<level>)` to single-letter `(<initial>)`.
-4. **Hard floor (`W < 42`):** truncate `pwd` to basename only and drop `subscription` badge before allowing a line wrap.
+4. **Hard floor (`W < 42`):** truncate `pwd` to basename only, drop the `subscription` badge, and release the right safety margin (`R = 0`) before allowing a line wrap.
 
 ---
 
@@ -175,7 +174,9 @@ When reducing `W`, apply degradations strictly in this order before allowing any
 
 When implementing or updating a harness status bar from this spec, verify:
 
-- [ ] Both lines fit strictly within `W` columns with no line wrapping at `W = 111`, `80`, `60`, and `48`.
+- [ ] Both lines fit strictly within `inner_width = W - 2` columns, with no wrapping and no right-edge clipping, at `W = 111`, `80`, `60`, and `48`.
+- [ ] No box, rule, or border lines are drawn around the two content lines.
+- [ ] `W` excludes any padding or indentation the harness adds around the status row.
 - [ ] Left and right clusters touch the inner edges with all extra space centered between them (`gap >= 2`).
 - [ ] Width calculation strips ANSI codes before computing padding.
 - [ ] Resizing the terminal/pane re-evaluates breakpoints and re-renders cleanly.
