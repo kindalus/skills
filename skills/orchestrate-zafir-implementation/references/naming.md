@@ -10,7 +10,7 @@ Because the excluded `.worktrees/` holds every live checkout, clean the main che
 
 ## Table
 
-`<slice>` is the lowercase slice ID (`s567`). `<task>` is the task's short name, chosen by the lead (`t01`). A review checkout's `<task>` is the reviewed task ID lowercased without its `<slice>-` head (`slice` for the deep slice review), and `-r<n>` is the review revision. `<id>` is the lowercase bug ID; `<n>` a number.
+`<slice>` is the lowercase slice ID (`s567`). `<task>` is the task's short name, chosen by the lead (`t01`). A review checkout's `<task>` is the reviewed task ID lowercased without its `<slice>-` head (`slice` for the deep slice review), and `-r<n>` is the review revision. `<ID>` is the bug ID as the register writes it (`BUG-0071`) and `<id>` its lowercase form (`bug-0071`); `<n>` a number.
 
 | Element | Worktree | Branch | Herdr agent | Pane title | Workspace / tab |
 | --- | --- | --- | --- | --- | --- |
@@ -22,13 +22,14 @@ Because the excluded `.worktrees/` holds every live checkout, clean the main che
 | Orchestrator | — | — | `orchestrator` | `orchestrator` | tab `Orchestrator` |
 | Spokesperson | — | — | `spokesperson` | `spokesperson` | a pane of tab `Orchestrator` |
 | Consultants | — | — | `consultant-claude`, `consultant-codex`, `consultant-agy` | `consultant-<cli> · free` or `consultant-<cli> · <slice>` | tab `Consultants` |
-| Bug executors | `.worktrees/bug-<id>` | `bug/<id>` | `bugs-1` … `bugs-4` | `bugs-<n> · <id>` | tab `Bugs` |
+| Bug | `.worktrees/<id>` | `bug/<ID>` | — | — | workspace label and tab `<id>`, opened from the repo's workspace |
+| Bug executor | the bug worktree | — | `<id>-executor` | `<id> · executor` | tab `<id>` |
 | Batch | `.worktrees/batch-<n>` | `integ/batch-<n>` | — | — | workspace `batch-<n>`, closed at the end |
 | Admission | `.worktrees/<slice>-admission`, detached | — | — | — | — |
 | Setup window | `.worktrees/<slice>-setup`, detached at the preparation's base; untracked manifested sources only, removed after the window | — | — | — | — |
 
 ## Applying it
 
-- **Titles:** `herdr pane rename <pane_id> "<title>"` when the agent starts, and again whenever its work changes: a consultant at each grant (`· <slice>`) and release (`· free`), a bug executor at each new bug.
+- **Titles:** `herdr pane rename <pane_id> "<title>"` when the agent starts, and again whenever its work changes: a consultant at each grant (`· <slice>`) and release (`· free`).
 - **Grouping:** a worktree's workspace is grouped under the repo only when Herdr opens it from the repo's workspace (`herdr worktree create --cwd <repo>` or `herdr worktree open --workspace <repo workspace>`). `herdr workspace create --cwd <worktree>` makes a loose workspace: never use it for a worktree. Subagents get the lead's worktrees, never an isolated one their tool would create elsewhere.
 - **Detached checkouts** (review, admission): Herdr cannot create one, so run `git -C <repo> worktree add --detach <path> <sha>` and open it with `herdr worktree open`.

@@ -10,7 +10,7 @@ One consultant per model family, all at reasoning high, in the consultants' tab.
 | --- | --- | --- | --- |
 | `claude` | Anthropic | `--kind claude -- --model claude-opus-5-5 --effort high --dangerously-skip-permissions` | `/clear` |
 | `codex` | OpenAI | `--kind codex -- --model gpt-6.1-sol -c 'model_reasoning_effort="high"' -a never` | `/new` |
-| `agy` | Google | `--kind agy -- --model gemini-3.8-flash --effort high --dangerously-skip-permissions` | `/new` |
+| `agy` | Google | `--kind agy -- --model gemini-4-neon-high --dangerously-skip-permissions` | `/new` |
 
 Clear with `herdr agent prompt <name> "<command>" --wait --timeout 300000`. A new-context command can drop the agent's Herdr name: confirm it in `herdr agent list` and, when it is gone, re-register it by pane (`herdr agent rename <pane_id> <name>`) before the next prompt. A consultant whose model is out (quota, persistent API failure) leaves the roster until it returns; serve the queue with the other families, and tell the owner when no eligible family is left.
 

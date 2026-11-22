@@ -34,5 +34,6 @@ A documentation batch may join a code batch when both are ready at the same mome
 Only after acceptance, and once the cleanup is authorized:
 
 - **Implementer leads** ([Close](../implementation/implementation.md#close)): quit the lead, then remove its slice, task and review worktrees with `herdr worktree remove --workspace <id>` (or `git worktree remove`) when clean and contained in main, keeping the branches.
-- **Preparers, bug fixes, admissions and batches** (their [Naming](../references/naming.md#table) worktrees): quit the agent first, then `herdr worktree remove --workspace <id>` for a clean worktree whose head main contains (reopen a closed one with `herdr worktree open` to get its workspace). A dirty or uncontained one stays and is reported; never `--force`, never `herdr workspace close --group`.
+- **Bug executors**: quit the executor, then remove the bug worktree and its workspace with `herdr worktree remove --workspace <id>` when clean and contained in main, keeping the branch.
+- **Preparers, admissions and batches** (their [Naming](../references/naming.md#table) worktrees): quit the agent first, then `herdr worktree remove --workspace <id>` for a clean worktree whose head main contains (reopen a closed one with `herdr worktree open` to get its workspace). A dirty or uncontained one stays and is reported; never `--force`, never `herdr workspace close --group`.
 - Log what was removed and what stayed, with the reason.
