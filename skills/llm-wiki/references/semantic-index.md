@@ -37,7 +37,7 @@ uv --version
 
 When the command fails, stop. Tell the user that the semantic index needs uv, point them to the installation page (https://docs.astral.sh/uv/getting-started/installation/), and wait until they confirm it is installed. Do not install uv yourself, and do not fall back to `pip` or the system Python.
 
-The first run downloads the embedding model, `Xenova/multilingual-e5-small` (INT8 ONNX, about 120 MB, verified by SHA-256), into `~/.cache/llm-wiki/models/`. Set `LLM_WIKI_MODEL_DIR` to use a model directory you provide, and `LLM_WIKI_OFFLINE=1` (or `--offline`) on machines without network access, where the model must already be in place.
+The first run downloads the embedding model, `Xenova/multilingual-e5-small` (INT8 ONNX, about 120 MB, verified by SHA-256), into `~/.cache/llm-wiki/models/`. Set `LLM_WIKI_MODEL_DIR` to use a model directory you provide, and `LLM_WIKI_OFFLINE=1` (or `--offline`) on machines without network access, where the model must already be in place. Indexing embeds sections in batches of 32; set `LLM_WIKI_BATCH_SIZE` (1–256) lower on machines with little memory, since peak memory grows with the batch (about 0.7 GB at 8 against 1.3 GB at 32 on a 66-page wiki). Vectors from different batch sizes differ only by numerical noise (cosine ≥ 0.999).
 
 ## Commands
 

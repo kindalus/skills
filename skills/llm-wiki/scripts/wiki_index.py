@@ -50,7 +50,7 @@ DIMENSIONS = 384
 MAX_TOKENS = 512
 QUERY_PREFIX = "query: "
 PASSAGE_PREFIX = "passage: "
-BATCH_SIZE = 32
+BATCH_SIZE = 32  # default; LLM_WIKI_BATCH_SIZE overrides it (peak memory grows with it)
 MIN_SECTION_CHARS = 40
 MAX_SECTION_CHARS = 1500
 DB_RELATIVE_PATH = Path("db") / "wiki-index.sqlite"
@@ -260,9 +260,13 @@ class Embedder:
 
     def embed(self, texts: list[str]) -> "list":
         np = self.np
-        vectors = []
-        for start in range(0, len(texts), BATCH_SIZE):
-            batch = self.tokenizer.encode_batch(texts[start: start + BATCH_SIZE])
+        size = batch_size()
+        # Batch texts of similar length together so padding, and peak memory, stay small.
+        order = sorted(range(len(texts)), key=lambda i: len(texts[i]))
+        vectors: list = [None] * len(texts)
+        for start in range(0, len(order), size):
+            chunk = order[start: start + size]
+            batch = self.tokenizer.encode_batch([texts[i] for i in chunk])
             ids = np.array([e.ids for e in batch], dtype=np.int64)
             mask = np.array([e.attention_mask for e in batch], dtype=np.int64)
             feed = {"input_ids": ids, "attention_mask": mask}
@@ -272,8 +276,18 @@ class Embedder:
             weights = mask[..., None].astype(np.float32)
             pooled = (hidden * weights).sum(axis=1) / np.clip(weights.sum(axis=1), 1e-9, None)
             pooled /= np.clip(np.linalg.norm(pooled, axis=1, keepdims=True), 1e-12, None)
-            vectors.extend(pooled.astype(np.float32))
+            for i, vector in zip(chunk, pooled.astype(np.float32)):
+                vectors[i] = vector
         return vectors
+
+
+def batch_size() -> int:
+    raw = os.environ.get("LLM_WIKI_BATCH_SIZE", "").strip()
+    if not raw:
+        return BATCH_SIZE
+    if not raw.isdigit() or not 1 <= int(raw) <= 256:
+        raise IndexError_(f"LLM_WIKI_BATCH_SIZE must be an integer from 1 to 256, got {raw!r}")
+    return int(raw)
 
 
 # ---------------------------------------------------------------------------
