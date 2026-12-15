@@ -19,6 +19,13 @@
       ]
     },
     {
+      "title": "Software Design",
+      "description": "Skills for software visual identity, interface design and usability reviews.",
+      "skills": [
+        "build-software-visual-identity"
+      ]
+    },
+    {
       "title": "Harness & Terminal UI",
       "description": "Skills defining portable terminal layouts and UX conventions for AI coding agent harnesses.",
       "skills": [

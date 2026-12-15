@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="pt-AO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposta de trabalho · Identidade visual</title>
+<style id="tokens">
+/* BEGIN TOKENS v1 */
+/* Tokens · Provisional primitives */
+:root{
+ --white:#ffffff;
+ --navy:#19233c;
+ --slate:#475569;
+ --blue:#2348aa;
+ --cloud:#f2f5fb;
+ --amber:#ffcf73;
+ --berry:#9d274a;
+ --pine:#146344;
+ --stroke:1px;
+ --icon:20px;
+ --height:44px;
+ --card-min:220px;
+ --unit:4px;
+ --small:8px;
+ --medium:16px;
+ --large:32px;
+ --measure:1040px;
+ --font:system-ui,sans-serif;
+ --type-title:clamp(2rem,6vw,4rem);
+ --speed:150ms;
+}
+/* Tokens · Semantic roles */
+:root{
+ --page:var(--cloud);
+ --surface:var(--white);
+ --text:var(--navy);
+ --secondary:var(--slate);
+ --action:var(--blue);
+ --on-action:var(--white);
+ --focus:var(--navy);
+ --positive:var(--pine);
+ --negative:var(--berry);
+ --attention:var(--amber);
+ --inverse:var(--navy);
+ --on-inverse:var(--white);
+ --gap:var(--medium);
+ --pad:var(--large);
+ --radius:var(--medium);
+ --elevation:0 6px 24px #19233c12;
+}
+/* Tokens · Components */
+:root{
+ --button-radius:var(--small);
+ --button-padding:var(--medium);
+ --button-bg:var(--action);
+ --button-ink:var(--on-action);
+ --card-radius:var(--radius);
+}
+/* Display modes */
+body.compact{--gap:var(--small);--pad:var(--medium)}
+@media(prefers-reduced-motion:reduce){:root{--speed:0ms}}
+/* END TOKENS v1 */
+</style>
+<style id="component-styles">
+*{box-sizing:border-box}
+body{background:var(--page);color:var(--text);font-family:var(--font);margin:0}
+main{max-width:var(--measure);margin:auto;padding:var(--pad);display:grid;gap:var(--gap)}
+nav,.row{display:flex;align-items:center;flex-wrap:wrap;gap:var(--gap)}
+section,header{padding:var(--pad);background:var(--surface);border-radius:var(--card-radius);box-shadow:var(--elevation)}
+h1{font-size:var(--type-title);margin:var(--medium) 0}
+h2,h3{margin:0}
+p,small{color:var(--secondary)}
+a{color:var(--action)}
+button{display:inline-flex;align-items:center;gap:var(--small);cursor:pointer;color:var(--button-ink);background:var(--button-bg);font:inherit;padding:var(--button-padding);border-radius:var(--button-radius);border:0;transition:transform var(--speed)}
+button:active{transform:translateY(var(--unit))}
+:focus-visible{outline:var(--unit) solid var(--focus);outline-offset:var(--unit)}
+figure{margin:0}
+.swatch{height:var(--large);border-radius:var(--small);margin-bottom:var(--small)}
+dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:var(--gap);overflow-wrap:anywhere}
+dd{margin:0}
+body{line-height:1.5}
+main>*{min-width:0}
+header{background:var(--inverse);color:var(--on-inverse)}
+header :is(p,small,a){color:inherit}
+header :focus-visible{outline-color:var(--attention)}
+h1{line-height:1.1}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--card-min)),1fr));gap:var(--gap)}
+.grid article{padding:var(--gap);background:var(--page);border-radius:var(--radius)}
+.sample{padding:var(--small) var(--medium);border-radius:var(--small);font-variant-numeric:tabular-nums}
+.positive{color:var(--positive)}
+.negative{color:var(--negative)}
+.warning{background:var(--attention);color:var(--text)}
+.inverse{background:var(--inverse);color:var(--on-inverse)}
+input{display:block;width:100%;min-height:var(--height);padding:var(--small);border:var(--stroke) solid var(--secondary);border-radius:var(--small);font:inherit;background:var(--surface);color:var(--text)}
+input[aria-invalid=true]{border-color:var(--negative)}
+svg{width:var(--icon);height:var(--icon);stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round}
+button[aria-pressed=true]{background:var(--inverse)}
+form{display:grid;gap:var(--gap)}
+form button{justify-self:start}
+[hidden]{display:none}
+li{margin-block:var(--small)}
+
+</style>
+</head>
+<body>
+<main>
+<header id="brand">
+<small>Modelo provisório · Substituir por material da marca</small>
+<h1>Identidade visual</h1>
+<p>Documentar assinatura, voz e o que deve permanecer reconhecível na proposta.</p>
+<nav aria-label="Fundamentos"><a href="#colour">Paleta</a><a href="#type">Tipografia</a><a href="#interaction">Interacção</a><a href="#icons">Ícones</a><a href="#flow">Percurso</a><a href="#catalogue">Tokens</a></nav>
+</header>
+<section><h2>Assinatura e voz</h2>
+<p>Reservar o símbolo para espaços estreitos. Confirmar a versão invertida e a margem de protecção com o material da marca.</p>
+<div class="row"><strong class="sample">Nome da marca</strong><strong class="sample inverse">Nome da marca</strong></div>
+<p>Usar verbos que identifiquem a acção. Exemplo de confirmação curta — «Alterações guardadas».</p></section>
+<section id="colour"><h2>Paleta e superfícies</h2><p>Comparar os usos semânticos e medir o contraste de cada par.</p><div id="palette" class="row"></div><p id="contrast"></p>
+<div class="row"><strong class="positive">Disponível</strong><span class="sample warning">Por confirmar</span><strong class="negative">Rever dados</strong></div></section>
+<section id="type"><h2>Tipografia e números</h2><p>Assinatura, títulos, campos, dados, acentuação e convenções locais.</p><div class="grid"><article><h3>Encomendas</h3><p>Próxima entrega</p><small>12 de Dezembro</small></article>
+<article><h3>Montantes</h3><p class="sample">12 345,67</p><small>Desconto de 10,50 %</small></article></div></section>
+<section id="interaction"><h2>Espaço, forma e interacção</h2><p>Comparar densidades sem alterar a tarefa.</p>
+<button type="button" id="density" aria-pressed="false">Densidade compacta</button></section>
+<section id="icons"><h2>Ícones e movimento</h2>
+<p>Manter os traços e os alinhamentos ópticos consistentes. A resposta à pressão respeita a preferência de movimento reduzido.</p>
+<div class="row">
+<span class="row"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 3v14M3 10h14"/></svg>Adicionar</span>
+<span class="row"><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="8" cy="8" r="5"/><path d="m12 12 5 5"/></svg>Pesquisar</span>
+<span class="row"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m3 10 4 4 10-10"/></svg>Confirmar</span></div></section>
+<section id="flow"><h2>Estrutura e estados</h2><p>Exemplo local. Experimentar uma pesquisa vazia, uma correspondência e um nome desconhecido.</p>
+<div class="grid">
+<article><h3>Consultar registos</h3>
+<form id="lookup" novalidate><label for="query">Nome obrigatório</label>
+<input id="query" type="search" required aria-describedby="help"><small id="help">Experimente «Ana».</small>
+<button type="submit">Pesquisar</button></form></article>
+<article><h3>Resultados</h3><p id="result" role="status">Introduza um nome.</p></article></div></section>
+<section id="catalogue"><h2>Tokens activos</h2><dl id="values"></dl></section>
+</main>
+<script>
+const get=id=>document.getElementById(id);
+function luminance(hex){
+ const channels=hex.slice(1).match(/../g).map(pair=>parseInt(pair,16)/255)
+  .map(x=>x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4);
+ return channels[0]*0.2126+channels[1]*0.7152+channels[2]*0.0722;
+}
+function refresh(){
+ const style=getComputedStyle(document.body);
+ const pair=['--text','--surface'].map(k=>style.getPropertyValue(k).trim());
+ get('contrast').textContent='Medir o contraste entre o texto e a superfície.';
+ if(pair.every(c=>/^#[0-9a-f]{6}$/i.test(c))){
+  const [a,b]=pair.map(luminance);
+  get('contrast').textContent='Contraste entre texto e superfície de '+((Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)).toFixed(2).replace('.',',')+' para 1.';
+ }
+ const tokens=document.querySelector('style#tokens').textContent;
+ const keys=new Set([...tokens.matchAll(/(--[\w-]+)\s*:/g)].map(m=>m[1]));
+ get('values').replaceChildren();get('palette').replaceChildren();
+ for(const key of keys){
+  const value=style.getPropertyValue(key).trim();
+  const term=document.createElement('dt'),definition=document.createElement('dd');
+  term.textContent=key;definition.textContent=value;get('values').append(term,definition);
+  if(!CSS.supports('color',value))continue;
+  const sample=document.createElement('figure'),swatch=document.createElement('div'),caption=document.createElement('figcaption');
+  swatch.className='swatch';swatch.style.backgroundColor=value;caption.textContent=key;
+  sample.append(swatch,caption);get('palette').append(sample);
+ }
+}
+get('lookup').onsubmit=e=>{
+ e.preventDefault();
+ const term=get('query').value.trim().toLocaleLowerCase('pt');
+ const matches=['Ana Pires','Rui Martins','Manuel Dias'].filter(x=>x.toLocaleLowerCase('pt').includes(term));
+ get('query').setAttribute('aria-invalid',String(!term));
+ get('result').textContent=!term?'Indique um nome.':matches.length?matches.join(' · '):'Sem resultados. Reveja o nome.';
+ if(!term)get('query').focus();
+};
+get('density').onclick=()=>{
+ const compact=document.body.classList.toggle('compact');
+ get('density').setAttribute('aria-pressed',String(compact));refresh();
+};
+refresh();
+</script>
+</body>
+</html>

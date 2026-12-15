@@ -1,0 +1,53 @@
+/* Tokens · Provisional primitives */
+:root{
+ --white:#ffffff;
+ --navy:#19233c;
+ --slate:#475569;
+ --blue:#2348aa;
+ --cloud:#f2f5fb;
+ --amber:#ffcf73;
+ --berry:#9d274a;
+ --pine:#146344;
+ --stroke:1px;
+ --icon:20px;
+ --height:44px;
+ --card-min:220px;
+ --unit:4px;
+ --small:8px;
+ --medium:16px;
+ --large:32px;
+ --measure:1040px;
+ --font:system-ui,sans-serif;
+ --type-title:clamp(2rem,6vw,4rem);
+ --speed:150ms;
+}
+/* Tokens · Semantic roles */
+:root{
+ --page:var(--cloud);
+ --surface:var(--white);
+ --text:var(--navy);
+ --secondary:var(--slate);
+ --action:var(--blue);
+ --on-action:var(--white);
+ --focus:var(--navy);
+ --positive:var(--pine);
+ --negative:var(--berry);
+ --attention:var(--amber);
+ --inverse:var(--navy);
+ --on-inverse:var(--white);
+ --gap:var(--medium);
+ --pad:var(--large);
+ --radius:var(--medium);
+ --elevation:0 6px 24px #19233c12;
+}
+/* Tokens · Components */
+:root{
+ --button-radius:var(--small);
+ --button-padding:var(--medium);
+ --button-bg:var(--action);
+ --button-ink:var(--on-action);
+ --card-radius:var(--radius);
+}
+/* Display modes */
+body.compact{--gap:var(--small);--pad:var(--medium)}
+@media(prefers-reduced-motion:reduce){:root{--speed:0ms}}

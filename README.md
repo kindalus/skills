@@ -17,6 +17,7 @@ npx skills add kindalus/skills
 Install a specific skill:
 
 ```bash
+npx skills add kindalus/skills --skill build-software-visual-identity
 npx skills add kindalus/skills --skill llm-wiki
 npx skills add kindalus/skills --skill vendus-erp-api
 ```
@@ -25,6 +26,7 @@ npx skills add kindalus/skills --skill vendus-erp-api
 
 | Skill | Purpose |
 |---|---|
+| `build-software-visual-identity` | Create and review software visual identities, design tokens, reusable components and interactive prototypes. Check visual consistency and functional parity across screens. |
 | `harness-status-bar` | Canonical, responsive two-line terminal status bar layout specification for AI coding agent harnesses. |
 | `llm-wiki` | Build and maintain persistent, interlinked Markdown knowledge bases that compound over time. |
 | `implement-with-subagents` | Take one Zafir slice to ready-to-integrate from a single Claude Code or Codex lead that delegates to cheaper subagents and reviews with a clean-context subagent; prepares the slice first when phase 1 is open. Works with or without an orchestrator or Herdr. |
@@ -45,6 +47,7 @@ skills/
 
 ## Notes
 
+- `build-software-visual-identity` uses English for technical material and pre-1990 Portuguese for interface text. Its portable verifier requires Node.js 18 or later.
 - `vendus-erp-api` requires a user-provided `VENDUS_API_KEY`. Queries and confirmed document creation are supported; updates, deletions, and cancellations remain blocked.
 - `orchestrate-zafir-implementation` requires a Herdr-managed session, Git worktrees, jq, the claude, codex, pi and agy CLIs, and the ponytail, graft and grilling skills; its `scripts/preflight.sh` checks them.
 - `llm-wiki` works with plain files; its optional semantic index requires [uv](https://docs.astral.sh/uv/) and downloads a ~120 MB embedding model on first use.

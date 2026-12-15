@@ -1,0 +1,4 @@
+interface:
+  display_name: "Construir identidade visual"
+  short_description: "Criar e verificar o guia visual e os exemplos interactivos"
+  default_prompt: "Usa $build-software-visual-identity para rever a identidade visual, confirmar a coerência entre ecrãs e retomar o trabalho a partir da última aprovação."
