@@ -1,6 +1,12 @@
 # Status register — operation
 
-Read this procedure before you read or update the register.
+Read [Authority](#authority) first. Then read the sections for each applicable task.
+
+- To inspect the register or resume work, follow [Reading the register](#reading-the-register).
+- Before writing, follow the [safe update procedure](#safe-update-procedure-for-a-skill) and the [applicable update rules](#how-the-process-writes-the-register).
+- To validate the register, use the validation instructions in the [safe update procedure](#safe-update-procedure-for-a-skill) and the applicable schema.
+
+If the task changes, read the additional sections before you continue.
 
 Use [Terms](TERMS.md#terms) for process vocabulary. Apply the [register schema](REGISTER-SCHEMA.md), the [Zafir profile](ZAFIR-PROFILE.md) and the adopted [register options](REGISTER-OPTIONS.md).
 
@@ -20,12 +26,16 @@ See [Registers and shared records](CONCURRENCY.md#registers-and-shared-records).
 
 ## Safe update procedure for a skill
 
+Group changes due in the same commit. Preserve each decision and all required notes.
+Check each transition before applying it. Reassess shared dependents together after all inputs are available.
+Repeat the assessment if an input changes. Never delay a required update or combine separate approval steps.
+
 1. Parse the register with `jq` or Python. Follow [Tool discipline](STANDING-RULES.md#tool-discipline).
 2. Check `schemaVersion`, the compatibility profile, `columns`, `rules` and the declared vocabularies.
 3. Locate each existing row by `id`. Never use its position.
 4. Check the [state transition](REGISTER-SCHEMA.md#state-transitions) and its required approvals, assessments and evidence. If anything is missing, reject the update and identify the missing items.
 5. Prepare the complete updated row. Preserve unrelated fields, row order and formatting.
-6. Add a dated note for each decision. Recompute readiness for each changed item and all direct and indirect dependents.
+6. Record each new decision under [Decision notes](#decision-notes). Recompute readiness for each changed item and all direct and indirect dependents.
 7. Use a script to apply changes by ID. Check the diff before writing. For Z8, regenerate the aggregate before validation.
 8. Check the invariants with the applicable method below. Resolve validation errors before publication.
 9. Commit the register changes with the changes they describe. Follow the applicable commit procedure.
@@ -46,15 +56,44 @@ Exit code 0 means that the automatic checks found no errors. Review all warnings
 
 `scripts/json_merge_by_id.py` replaces each matching row. Supply complete rows. Merging `table` does not add notes or recompute readiness.
 
+For a protected merge, this optional command lists rows to reassess. It requires Python 3.9 or later.
+
+```bash
+python3 scripts/json_merge_by_id.py candidate.json rows.json --protect-register --show-affected
+```
+
+Use complete rows and the standard `dependsOn` field. The command lists changed IDs and their direct and indirect dependents once.
+The list follows table order. It does not determine execution order or readiness.
+Check decisions, notes and external conditions separately. Preview the diff without `--show-affected` before writing.
+
 ## How the process writes the register
 
-Apply the [row contract](REGISTER-SCHEMA.md#row-contract) and [readiness gates](REGISTER-SCHEMA.md#readiness-gates) at each transition. Give a specific reason for each false readiness value.
+Apply the [row contract](REGISTER-SCHEMA.md#row-contract) and [readiness gates](REGISTER-SCHEMA.md#readiness-gates) at each transition. Apply all matching [fixed values](#fixed-values).
+
+### Decision notes
+
+Record each new decision, override or deferral in a dated note. If the procedure requires a note for the same event, include the decision in that note. Do not add a second note for the same decision.
+
+Use one note for several decisions only when the procedure groups them in the same commit and they have the same date and scope. Identify each decision and its basis. Include all affected IDs. Keep separate notes when required.
+
+On resumption, check the current row and the [note history](REGISTER-SCHEMA.md#note-history). If the record is complete and the decision still applies, do not repeat it. Append a new note for a new decision or a correction. Keep earlier notes unchanged.
+
+### Fixed values
+
+| Condition | Required values |
+|---|---|
+| `kind` is `feature` | Set `dependsOn` to `[]`, `implementable.value` to `false` and `implementable.reason` to `"features close in Step 6"`. |
+| `implementation.state` is `done` or `won't-do` | Set `specifiable.value` and `implementable.value` to `false`. Set `nextAction` to the string `"None"`. |
+| Any [implementation requirement](REGISTER-SCHEMA.md#implementation-readiness) fails | Set `implementable.value` to `false`. |
+
+Give a specific reason in each readiness object's `reason` field when its value is `false`.
+Check external requirements before setting `implementable.value` to `true`. Check [admission](CONCURRENCY.md#admission) separately before execution.
 
 ### Step 2 — Feature
 
 At the first iteration, create the register if it does not exist. Use [STATUS.template.json](assets/STATUS.template.json). The template uses schema `3.1.0` and includes Z7. Set `title`, `summary` and the project vocabularies.
 
-Create the feature row with these initial values.
+Apply the [fixed values](#fixed-values) for a feature. Set these initial values.
 
 | Field | Value |
 |---|---|
@@ -62,7 +101,6 @@ Create the feature row with these initial values.
 | `implementation.state` | `not-started` |
 | `verification.state` | `undefined` |
 | `specifiable.value` | `true` when specification work can start |
-| `implementable.value` | `false` for every feature |
 | `assessments.governingContext.state` | `pending` |
 | `design.state` | `proposed` |
 | `architecture.state` | `not-yet-created` or `consistent`, as applicable |
@@ -76,45 +114,42 @@ After approval, set `spec.state` to `approved`. Record the approval date in `spe
 
 - If the architecture is consistent, set `architecture.state` to `consistent`.
 - If it must change, apply Z2. Set `architecture.state` to `pending-change`. After approval of the change, set it to `changed-and-approved`.
-- Set `design.state` to `approved` or `deferred`, as applicable.
-- Record the decisions in a dated note.
+- Set `design.state` to `approved` or `deferred`, as applicable. Record the decision date in `design.decidedOn`.
+- Follow [Decision notes](#decision-notes). When the [architecture commit includes the default deferral](PLANNING.md#default-deferral-in-the-architecture-commit), one dated note can cover both decisions. For a [design deferral](SPEC-LAYOUT.md#design-deferral), identify the feature and the basis for the decision. Cite the applicable profile default or the user's explicit request or approval.
 
 ### Step 4 — Slices and investigations
 
 Create one row for each slice or investigation in the agreed order.
 
 - Set `spec.state` to `proposed`, `implementation.state` to `not-started` and `verification.state` to `undefined`.
-- Set `specifiable.value` to `true` when specification work can start. Set `implementable.value` to `false` because the user has not approved the spec.
+- Set `specifiable.value` to `true` when specification work can start. Apply the [fixed values](#fixed-values) for an unapproved spec. Record the missing approval as the reason.
 - Record `dependsOn`, `tier`, `placeholders` and `evidence.specs`. Set `governingContext` to `pending` and `nextAction` to `prepare`.
 - Record the expected paths in `plannedFiles`. Use `[]` if the paths are unknown.
 - Keep `parallelAllowed` false until the user authorises concurrent execution and the paths meet [Z6](ZAFIR-PROFILE.md#z6--concurrent-execution).
 
-In one note, record the recommended order, reasons, user decision, lanes and applicable project authorisation.
+In one dated note, record the recommended order, reasons, user decision, lanes and applicable project authorisation.
 
 ### Steps 5.2 and 5.4 — Preparation
 
 At Step 5.2, resolve `governingContext` and record the references. If a required source is missing, mark the assessment as `blocked`. If a gap prevents specification, mark the spec as `blocked`.
 
-A Lite slice with no open decisions can proceed directly to Step 5.4. Resolve its governing context before approval.
+Apply the [Lite preparation rule](PREPARATION.md#52-refine-and-stress-test-the-slice). For an investigation, do not set `spec.state` to `blocked` or `specifiable.value` to `false` solely because the answer is unknown.
 
 After [Markdown approval](SPEC-LAYOUT.md#slice-approval), record the Phase 1 changes.
 
-1. Set `spec.state` to `approved`. Record `spec.decidedOn`. Name the seams in `spec.qualifier` and list them in `seams`.
-2. Set `verification.state` to `defined`. Record scenario names in `verification.tests` and gate commands in `verification.commands`.
-3. Set `specifiable.value` to `false`. Recompute implementation readiness. Set `nextAction` to `plan (5.5)` when ready.
+1. Set `spec.state` to `approved`. Record the approval date in `spec.decidedOn`. For a slice, list the agreed interfaces in `seams`. Do not repeat the list in `spec.qualifier`.
+2. Set `verification.state` to `defined`. Record the commands in `verification.commands`. In `verification.tests`, list scenario names for implementation slices or the planned tests for each [investigation criterion](SLICE-DISCIPLINE.md#investigations).
+3. Set `specifiable.value` to `false`. Recompute implementation readiness. When ready, set `nextAction` to `investigate (5.5)` for investigations or `plan (5.5)` for implementation slices.
 
-For Lite slices, combine Phase 1 with the first Phase 2 commit only if the authoritative register already permits implementation. Otherwise, commit Phase 1 separately. All other admission requirements still apply.
+Commit the approved spec and register updates together in [Phase 1](PREPARATION.md#phase-1-commit). On resumption, verify the existing approval and commit before creating any new commit.
 
 ### Step 5.5 — Implementation
 
-In the first Phase 2 commit, record `base` in the row and in `evidence.commits`.
+In the first Phase 2 commit, record the Phase 1 commit ID in `base` and `evidence.commits` for new work. Preserve [earlier combined commits](MIGRATION.md#earlier-combined-commits).
 
-| Sequence | Value of `base` |
-|---|---|
-| Separate Phase 1 commit | Phase 1 commit ID |
-| Combined Lite commit | Parent ID of the combined commit |
+For an investigation, set `nextAction` to the next check or decision. Link to the spec that records the findings in `evidence.specs`.
 
-Set `nextAction` to the next stage of Step 5.5. Update it when the stage changes. Keep it unchanged during individual green steps.
+For an implementation slice, set `nextAction` to the next stage of Step 5.5. Update it when the stage changes. Keep it unchanged during individual green steps.
 
 Update `placeholders` when they change. Add derived scenarios to `verification.tests`.
 
@@ -124,11 +159,11 @@ For a pre-authorised amendment, record the class, paths, change and reviewer con
 
 Record each blocker in the affected object's `qualifier`. Specify the action to remove it in `nextAction`.
 
-If implementation is blocked, set `implementation.state` to `blocked` and `implementable.value` to `false`. Record the reason.
+If implementation is blocked, set `implementation.state` to `blocked`. Apply the [fixed values](#fixed-values) for a failed implementation requirement.
 
-For each override, deferral or decision, update the affected row and add a dated note in the same commit.
+For each override, deferral or decision, update the affected row and include the [decision note](#decision-notes) in the same commit.
 
-For a trivial change or refactor, add a note naming the affected feature. Follow [Short paths](SHORT-PATHS.md) for commit timing and exceptions.
+For a standalone refactor, follow [Refactor record](SHORT-PATHS.md#refactor-record). For a trivial change, follow [Confirm and commit](SHORT-PATHS.md#bug-fix-workflow).
 
 ### Verification, review and integration
 
@@ -155,11 +190,16 @@ For registers without Z7, follow [Registers without Z7](MIGRATION.md#registers-w
 
 Apply Z4 and Z5. Verify that each slice and investigation is authoritatively `done` or `won't-do`. Confirm that each placeholder has a completed replacement or a recorded retention decision.
 
-After the closing checks pass, record `verification.state` as `passed` and `implementation.state` as `done`. Record the integration commit IDs in `evidence.commits` and closing gate commands in `evidence.tests`. Add the `feature closed` note and required metrics.
+Record the integration commit IDs in `evidence.commits`. In `evidence.tests`, identify the commands run, results, verified revision and source. Use [evidence references](REGISTER-SCHEMA.md#evidence-references) to avoid copying logs.
+
+- For [reused evidence](STANDING-RULES.md#verification-at-feature-closure), cite the original run and explain why it still covers the closing tree.
+- Identify checks run at closure separately, including document validators.
+
+After the closing checks pass, record `verification.state` as `passed` and `implementation.state` as `done`. Add the `feature closed` note and required metrics.
 
 ### Terminal states
 
-For both `done` and `won't-do`, set both readiness values to `false`. Give each result a specific reason. Set `nextAction` to the string `"None"`.
+Apply the [fixed values](#fixed-values) for terminal states.
 
 For `won't-do`, record the decision or successor.
 

@@ -81,13 +81,12 @@ Consult [MIGRATION.md](MIGRATION.md) for process revisions and the actions requi
 
 ## Document loading rules
 
-At Step 0, read [SHORT-PATHS.md](SHORT-PATHS.md). Use [Request classification](CLASSIFICATION.md#request-classification) to select the procedure.
+At Step 0, read the introduction to [Short paths](SHORT-PATHS.md#short-paths). Follow [Request classification](CLASSIFICATION.md#request-classification) in order.
+Read only the eligibility conditions until you select a procedure. Stop at the first match.
 
-| Situation | Where to start |
-| --- | --- |
-| New bug fix, refactor or trivial change | Follow the selected procedure in [SHORT-PATHS.md](SHORT-PATHS.md). |
-| New feature | Start with [Step 1](PLANNING.md#step-1--governing-context-check) and its required references. |
-| Work in progress | Follow [Determine the resume point](#04-determine-the-resume-point). Read the procedure for the first incomplete action. |
+- For new work, read the applicable sections of the selected procedure before presenting the execution plan. Start new features at [Step 1](PLANNING.md#step-1--governing-context-check).
+- For work in progress, [verify the resume point](#04-determine-the-resume-point). Read the procedure for the first incomplete action.
+- For a feature, read [Lite project](SHORT-PATHS.md#lite-project) as soon as the provisional or confirmed profile is `lite`.
 
 For each step, use the [procedure index](#procedure-index) to find the required documents.
 Also check the [core references](#core-references) and [references that apply across steps](#references-that-apply-across-steps).
@@ -147,9 +146,11 @@ Read the applicable rules before you act. The standing rules apply throughout th
 
 ### Procedure index
 
+For `kind = investigation`, use the [investigation procedure](SLICE-DISCIPLINE.md#investigations) for the expected results of Steps 4 and 5.
+
 | Step | Expected result | Required references |
 | --- | --- | --- |
-| 0. Apply this skill | Request type, resume point, working tree status and execution plan | [SKILL.md](#step-0--apply-this-skill), [SHORT-PATHS.md](SHORT-PATHS.md) |
+| 0. Apply this skill | Request type, resume point, working tree status and execution plan | [SKILL.md](#step-0--apply-this-skill), [Short paths introduction](SHORT-PATHS.md#short-paths) |
 | 1. Check governing context | Applicable sources and missing information | [PLANNING.md](PLANNING.md#step-1--governing-context-check), [SPEC-LAYOUT.md](SPEC-LAYOUT.md) |
 | 2. Brainstorm | Approved `brainstorm.md` and provisional project profile, when applicable | [PLANNING.md](PLANNING.md#step-2--brainstorm), [SPEC-LAYOUT.md](SPEC-LAYOUT.md) |
 | 3.1. Define architecture | Approved architecture and confirmed project profile | [PLANNING.md](PLANNING.md#31-project-architecture-docsspecsarchitecturemd), [ARCHITECTURE-GUIDELINE.md](ARCHITECTURE-GUIDELINE.md), [SPEC-LAYOUT.md](SPEC-LAYOUT.md) |
@@ -172,8 +173,8 @@ Read the applicable rules before you act. The standing rules apply throughout th
 | 0 | None |
 | 1 | None |
 | 2 | On approval |
-| 3.1 | On approval |
-| 3.2 | On approval or deferral |
+| 3.1 | On approval if Step 3.1 has changes. See [default deferral](PLANNING.md#default-deferral-in-the-architecture-commit). |
+| 3.2 | On approval or deferral unless Step 3.1 already recorded the same deferral and no changes remain |
 | 4 | When the user agrees to the plan |
 | 5.1 | None |
 | 5.2 | Include the results in Phase 1 |
@@ -190,7 +191,7 @@ Follow the applicable procedure for the exact commit contents and permitted phas
 ### Special execution rules
 
 - [Step 5.3](PREPARATION.md#53-keep-documentation-in-sync) applies throughout Step 5.
-- Apply the [preparation requirements](CLASSIFICATION.md#preparation-requirements) of the selected lane.
+- Apply the [preparation requirements](PREPARATION.md#proportionality) of the selected lane.
 - Apply the [short path](SHORT-PATHS.md) when the request qualifies for one.
 - Apply the [approved project profile](SPEC-LAYOUT.md#profile-and-architecture-style).
 - Follow the [merge queue procedure](CONCURRENCY.md#integration-queue) when it changes the order of verification, review and integration.
@@ -221,10 +222,7 @@ Perform this step for each request that uses this development process.
 
 ### References
 
-Read the following files before you start the procedure.
-
-- [SKILL.md](SKILL.md)
-- [SHORT-PATHS.md](SHORT-PATHS.md)
+Read this file. Follow the [document loading rules](#document-loading-rules).
 
 ### Procedure
 

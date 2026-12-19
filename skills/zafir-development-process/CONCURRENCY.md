@@ -2,7 +2,7 @@
 
 Follow [SKILL.md](SKILL.md) and use the definitions in [Terms](TERMS.md#terms).
 
-Read this procedure before concurrent execution and before every integration. Use the integration queue for slices, bug fixes, trivial changes and refactors. Each change has its own [work branch](STANDING-RULES.md#branch-management).
+Read the prerequisites, capacity and admission rules before concurrent execution. For every integration, start at the [integration queue](#integration-queue). Read the selected route and the common checks it references. Each change has its own [work branch](STANDING-RULES.md#branch-management).
 
 This procedure replaces the former *Parallel exception*. Two slices may change the same file if the admission rules and project restrictions permit it.
 
@@ -76,7 +76,39 @@ Track workers, worktrees and admission events in the execution system. Do not ad
 
 The integrator handles one integration at a time. Process candidates in order of readiness. A later candidate may pass an earlier one only because of a declared dependency.
 
-Use the applicable route below. For a short path, use its required review and commits. Slice phase requirements apply to slices.
+For a short path, use its required review and commits. For slices and investigations, apply the phase requirements. Record [metrics per integration](#metrics-per-integration) for each candidate.
+
+For each slice integration, include the trailers `Slice: <id>` and `Phase: integration`. Preserve the original failing-test commits in Git history. Publish only the verified result.
+
+If integration fails, leave the integration branch unchanged. Preserve the work branch and report the blocker.
+
+For a slice or investigation, select the sequence after Step 5.5, before starting either Step 5.6 or Step 5.7.
+
+1. If the [merge queue](#merge-queue) applies, follow that sequence through Phase 3. Start with Step 5.7.
+2. Otherwise, use the normal sequence. Before Step 5.6, check the [sequential shortcut](#sequential-shortcut) conditions. If they fail, [prepare the slice branch](#routing-a-ready-slice-outside-the-merge-queue) before verification. Then complete Steps 5.6 and 5.7 and Phase 3.
+3. After Phase 3 in the normal sequence, keep any assigned [batch](#batches). If you selected the shortcut, recheck its conditions. If either fails, go directly to [individual integration](#individual-integration). If both hold, complete the shortcut. For a candidate prepared outside the shortcut, [compare the proposed merge](#routing-a-ready-slice-outside-the-merge-queue).
+
+For a short path, complete its own verification, review and commits. Keep an assigned batch. Otherwise, use the [sequential shortcut](#sequential-shortcut) if eligible or [individual integration](#individual-integration) if ineligible.
+
+### Sequential shortcut
+
+Use this route only if no other work is in execution and the integration branch has not moved since the work branch started.
+
+1. **Identify the revisions.** Identify the starting revision of the work branch and the reviewed commit. Confirm the required review. For a slice or investigation, check that [Step 5.7](IMPLEMENTATION.md#57-review-before-done) covered the changes from `base`.
+2. **Prepare the result.** Reconcile [shared records](#registers-and-shared-records) by ID, even when Git reports no conflict. Regenerate applicable files and validate the resulting register.
+3. **Check the evidence.** Compare the proposed result with the tree covered by the last passing whole gate. Include review corrections, Phase 3 changes and reconciled records. Apply the table below. Obtain any required [independent review](ROLES.md#review-requirements) of integration changes.
+4. **Check again immediately before merging.** If the candidate changed, repeat the affected checks and reviews, then repeat this step. If other work started or the integration branch moved, leave the shortcut. Go directly to [individual integration](#individual-integration). Do not restart route selection or wait for a batch.
+5. **Integrate.** Use `git merge --no-ff`. Preserve the original commits. Include the reconciled register and integration evidence.
+6. **Confirm completion.** For a short path, confirm the required commits and evidence. For a slice or investigation, check [completion and dependent work](#completion-and-dependent-work) before releasing dependents.
+
+Apply the [evidence rules](STANDING-RULES.md#reuse-of-verification-evidence) to the actual effects of each change.
+
+| Difference from the verified tree | Action |
+|---|---|
+| None | Reuse the passing whole gate evidence. |
+| Only eligible documentation differs | Reuse the evidence and run the applicable document validators. |
+| Code, tests, fixtures, scripts, migrations or build inputs differ | Run the whole gate on the proposed result. Include generated files that affect execution, testing or compilation, wherever they are stored. |
+| Coverage is uncertain | Check the differences. If you cannot establish coverage, run the whole gate on the proposed result. |
 
 ### Individual integration
 
@@ -87,16 +119,6 @@ Use the applicable route below. For a short path, use its required review and co
 5. **Review the update.** Compare the merged result with the reviewed candidate. A reviewer who neither made nor directed the integration changes checks the differences. This review supplements the original review.
 6. **Resolve conflicts within the approved scope.** Stop if a resolution changes approved behaviour or affects another slice's rule, compliance proof or guard. Refer technical decisions within scope to the Slice Lead. Refer product, scope and compliance decisions to the user. Obtain the required decision before continuing. Verify and review any resulting changes.
 7. **Integrate.** Confirm that the integration branch still points to the revision used in step 2. If it moved, repeat from step 2. Otherwise, use `git merge --no-ff`. Include the reconciled register and integration evidence.
-
-For each slice integration, include the trailers `Slice: <id>` and `Phase: integration`. Preserve the original failing-test commits in Git history. Publish only the verified result.
-
-If integration fails, leave the integration branch unchanged. Preserve the work branch and report the blocker.
-
-### Sequential shortcut
-
-Use this shortcut only if no other work is in execution and the integration branch has not moved since the work branch started.
-
-Skip steps 2–5. Use the passing whole gate on the frozen candidate as combined-tree evidence. Confirm the integration branch is still unchanged before `git merge --no-ff`. If it moved, use the normal update procedure.
 
 ### Merge queue
 
@@ -112,7 +134,9 @@ Do not combine Phase 3 with the last green step in this route.
 
 ### Routing a ready slice outside the merge queue
 
-Merge the current integration branch into the slice branch before its own whole gate. After Phase 3, use `git merge-tree --write-tree` to compute the proposed merge without a worktree.
+Before Step 5.6, merge the current integration branch into the slice branch. Preserve the original commits. Reconcile shared records and apply the conflict rules in individual integration steps 2, 3 and 6. Obtain the required independent review of integration changes.
+
+After Phase 3, use `git merge-tree --write-tree` to compute the proposed merge without a worktree.
 
 Compare the result with the tree covered by the last passing whole gate. Apply [verification evidence rules](STANDING-RULES.md#reuse-of-verification-evidence).
 
@@ -120,7 +144,8 @@ Compare the result with the tree covered by the last passing whole gate. Apply [
 |---|---|---|
 | Identical trees | Integrate individually. | Cite the passing whole gate. |
 | Only eligible documentation differs | Integrate individually. | Run the applicable document validators. |
-| Code differs and the merge is clean | Join the next [batch](#batches) with the other ready candidates. | Run one whole gate for the batch. |
+| Code differs, the merge is clean and other eligible candidates are ready for the same batch | Join the [batch](#batches). | Run one whole gate for the batch. |
+| Code differs, the merge is clean and no such batch is available | Use [individual integration](#individual-integration) without waiting. | Run the whole gate on the combined tree. |
 | The merge has conflicts | Return to the slice branch. Apply individual integration steps 2–5. | Run the slice's whole gate again and reassess the route. |
 
 Classify changes by their effect. Tests, migrations, scripts, build files and fixtures count as code. Treat generated files that affect execution, testing or compilation as code, even in the documentation directory.
@@ -140,7 +165,7 @@ Use a batch to integrate several ready changes together. Eligible candidates inc
 7. Prepare a documentation-only closure commit with register states, notes, evidence and metrics. Include one `Slice:` trailer per slice and `Phase: integration`. Run the applicable document validators. If the integration branch moved, merge it into the batch branch and repeat from step 4 for the changes. Otherwise, publish the verified batch and its closure together by fast-forward or `git merge --no-ff`, according to project policy.
 8. If the batch fails, leave the integration branch unchanged. Identify the failing candidate. Return it to its branch with the finding. Create a new batch branch without that candidate and repeat. If you cannot isolate the cause, integrate candidates individually.
 
-**Metrics per integration**
+### Metrics per integration
 
 Record these metrics for each candidate in the integration commit or the batch closure commit:
 

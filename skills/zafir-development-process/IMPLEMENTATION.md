@@ -15,17 +15,21 @@ Before Step 5.5, confirm that:
 
 Start the slice branch at `base`. Create Phase 2 commits on that branch. Process scenarios sequentially within each slice.
 
-Follow the [commit sequence](SPEC-LAYOUT.md#commit-sequence) and include the required [commit trailers](STANDING-RULES.md#commit-identification). Apply [Lite exceptions](SPEC-LAYOUT.md#lite-project-exceptions) only when their conditions hold.
+Follow the [commit sequence](SPEC-LAYOUT.md#commit-sequence) and include the required [commit trailers](STANDING-RULES.md#commit-identification). For projects with the `lite` profile, apply [Lite exceptions](SPEC-LAYOUT.md#lite-project-exceptions) only when their conditions hold.
 
 ### 5.5 Plan, write the slice's tests, then implement one test at a time
 
-Complete the three stages of Step 5.5 in order. Verify each stage before continuing.
+For an investigation, follow the [investigation procedure](SLICE-DISCIPLINE.md#investigations) in place of Stages 1–3, including RED, GREEN and refactoring. Follow the [Phase 2 commit rules](SPEC-LAYOUT.md#phase-2--implementation). Continue with Steps 5.6 and 5.7 in the applicable order.
+
+For an implementation slice, complete the three stages of Step 5.5 in order. Verify each stage before continuing.
 
 #### Stage 1 — Plan
 
 Use the delivery package when required. Otherwise, use the approved slice spec.
 
 Record the implementation plan in the slice spec. List the tasks, scenarios and tests for each task, and the permitted changes. Order tasks by dependency, then by risk.
+
+For a single task, one line is sufficient if the spec already defines the scope and scenarios. Identify the task, link each scenario to its tests and reference the permitted changes. For example, `T1 | S1 -> test_empty_list | Scope: section 2`.
 
 **Check.** Each test corresponds to a scenario. Each scenario belongs to a task.
 
@@ -78,7 +82,7 @@ Follow the plan. Work on one failing test or a small group of related failing te
 2. Make the smallest correct change that makes the selected tests pass.
 3. Verify that the selected tests and all previously passing tests pass.
 4. Complete the causal proof for each fact covered by this change.
-5. Commit the production changes as a Phase 2 green step, subject to the Lite exception below. Combine related green steps only when they form one logical change.
+5. Commit the production changes as a Phase 2 green step, subject to the project profile exception below. Combine related green steps only when they form one logical change.
 
 Connect related impact map points in batches. You may also group mechanical M1 changes. Check each change against the class limits.
 
@@ -193,14 +197,14 @@ Except for the file name and number references permitted by M3, classes M1–M3 
 
 ### 5.6 Verify
 
-Use the applicable sequence for Steps 5.6 and 5.7.
+Before either Step 5.6 or Step 5.7, follow the [integration queue](CONCURRENCY.md#integration-queue) to select the sequence and prepare the work branch.
 
 | Procedure | Order |
 |---|---|
 | Normal | Verify, review, complete Phase 3, then integrate. |
 | Merge queue | Review first. Verify the combined tree under the queue lease. Integrate, then complete Phase 3. |
 
-Run the [whole gate](STANDING-RULES.md#verification-requirements). For the merge queue, verify the slice merged with the current integration branch. Follow the [integration queue](CONCURRENCY.md#integration-queue) for each integration.
+Run the [whole gate](STANDING-RULES.md#verification-requirements) at Step 5.6 in the selected sequence. In the merge queue, verify the exact combined commit under the lease.
 
 Only after all applicable checks pass, set `verification.state` to `passed`. Record commands in `evidence.tests`. Include `evidence.browser` when a browser check ran.
 
@@ -210,17 +214,13 @@ Include the evidence in Phase 3. Do not create a separate Step 5.6 commit.
 
 Check [reviewer eligibility](ROLES.md#roles) before review. Apply the [independence requirements](STANDING-RULES.md#independent-review).
 
-| Work | Review |
-|---|---|
-| Local slices, Transversal slices and refactors | Independent |
-| All concurrent execution, including Lite | Independent |
-| Sequential Lite slices, bug fixes and trivial changes | Self-review permitted |
+Apply the [review requirements](ROLES.md#review-requirements).
 
 An independent implementation reviewer must neither write nor direct the changes. Self-review does not replace required independent integration reviews.
 
 Review the changes against the approved spec and the [Four Agent Operating Principles](PRINCIPLES.md#four-agent-operating-principles). Use the row's `base` for `git diff <base>`. Include committed and uncommitted changes. Check new untracked files separately because this command omits them.
 
-Verify each item:
+For an investigation, review the [result and evidence](SLICE-DISCIPLINE.md#verify-and-close) in place of item 2. Check the other items where applicable.
 
 1. Every changed line serves the approved scope or a mandatory document. Exclusions hold. No refactoring exceeds the approved scope.
 2. Each original, derived and governing-context scenario has a passing test. Each slice test maps to a scenario. Confirm approval for any change to scope or expected behaviour.
@@ -240,7 +240,7 @@ When all review checks pass, record [review evidence](ROLES.md#review-evidence) 
 
 - **Normal sequence.** Commit the review corrections, final spec, verification and review evidence, and register updates on the slice branch. Record provisional `done` and recompute readiness. Follow the integration procedure.
 - **Merge queue.** After successful integration, complete Phase 3 on the integration branch with documentation and evidence only. Run the applicable document validators. Do not mark the authoritative row `done` before Phase 3 is complete.
-- **Lite exception.** Combine Phase 3 with the last green step only if refactoring changed nothing and Phase 3 precedes integration. Complete verification and review on the uncommitted final tree. Follow the [combined commit rules](SPEC-LAYOUT.md#combine-phase-3-with-the-last-green-step). This combination is unavailable in a merge queue.
+- **Project profile `lite` only.** For implementation slices, combine Phase 3 with the last green step only if refactoring changed nothing and Phase 3 precedes integration. Complete verification and review on the uncommitted final tree. Follow the [combined commit rules](SPEC-LAYOUT.md#combine-phase-3-with-the-last-green-step). This combination is unavailable in a merge queue.
 
 For `done`, set both readiness values to `false`, give each a reason and set `nextAction` to `"None"`. Recompute dependent readiness after the authoritative update. Release dependents only after the [completion requirements](STANDING-RULES.md#integration-and-completion) hold.
 
@@ -251,11 +251,11 @@ Before closure, confirm that every slice and investigation of this feature is au
 The integrator performs closure separately from integrations. Other features can remain in progress.
 
 1. **Placeholders.** Run the [active placeholder query](STATUS-REGISTER.md#reading-the-register) for this feature. Each introduced placeholder needs a completed replacement or a recorded retention decision. An active placeholder blocks closure. Apply [Z4 and Z5](ZAFIR-PROFILE.md#rules-z1z7). A deployable build with a security placeholder requires explicit recorded user approval and test data only.
-2. **Verification.** Run the whole gate. Include the contract suites for all remaining implementations. Resolve any failures before closure.
+2. **Verification.** Apply the [feature closure checks](STANDING-RULES.md#verification-at-feature-closure). Run the whole gate, including the contract suites for all remaining implementations, unless the evidence meets every reuse condition.
 3. **Specifications.** Add an implemented status line at the top of `brainstorm.md` and of `design.md` if it exists. Preserve their contents. Generate or update [HTML presentations](SPEC-LAYOUT.md#html-presentations) only on explicit request. Preserve earlier versions.
 4. **Knowledge.** Record durable outcomes in the project wiki when available. Otherwise, use the designated decision document. Check that `CONTEXT.md` matches the code.
-5. **Register.** Record `verification.state` as `passed` and `implementation.state` as `done`. Apply the [terminal state rules](STATUS-REGISTER.md#terminal-states). Record integration commit IDs in `evidence.commits` and closing gate commands in `evidence.tests`. For abandoned work, preserve the decision or successor. Never invent a revision. Check [I8 and I9](REGISTER-SCHEMA.md#invariants).
-6. **Metrics.** Use the [integration records](CONCURRENCY.md#batches) or Git history. Summarise the results in the `feature closed` note. Do not create another register.
+5. **Register.** Record `verification.state` as `passed` and `implementation.state` as `done`. Apply the [terminal state rules](STATUS-REGISTER.md#terminal-states). Record [closure evidence](STATUS-REGISTER.md#step-6--feature-closure). For abandoned work, preserve the decision or successor. Never invent a revision. Check [I8 and I9](REGISTER-SCHEMA.md#invariants).
+6. **Metrics.** Use the [integration records](CONCURRENCY.md#metrics-per-integration) or Git history. Summarise the results in the `feature closed` note. Do not create another register.
 
 Include these metrics:
 
@@ -266,5 +266,7 @@ Include these metrics:
 - Proportion of commits that changed only documentation.
 
 Review the metrics and the concurrency limit periodically with the user.
+
+Immediately before committing, check the integration branch revision and the staged files. If the result changed, reassess the verification evidence and update the register. Run the applicable document validators on the final changes.
 
 After all six checks pass, create one closing commit. Include the status lines, register, applicable wiki and vocabulary updates, and any requested presentation changes.

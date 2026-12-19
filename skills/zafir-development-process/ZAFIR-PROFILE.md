@@ -60,6 +60,8 @@ Apply the slice identification and dependency rules.
 
 Set `kind` to `investigation`.
 
+Follow the [investigation procedure](SLICE-DISCIPLINE.md#investigations). Apply [Z3](#z3--completion-requirements) to the investigation.
+
 ### Identifiers and dependencies
 
 Slices and investigations share the numbering sequence of their owning feature.
@@ -128,10 +130,7 @@ Follow [Architecture vs feature design](SPEC-LAYOUT.md#architecture-vs-feature-d
 
 Record `base` in the first Phase 2 commit.
 
-| Commit sequence | Value of `base` |
-|---|---|
-| Normal sequence | SHA of the Phase 1 commit. |
-| Phase 1 combined with the first Phase 2 commit | SHA of the parent of the combined commit. |
+For new work, use the Phase 1 commit ID. For [earlier combined commits](MIGRATION.md#earlier-combined-commits), preserve the original base.
 
 Do not record `base` before the applicable revision exists.
 

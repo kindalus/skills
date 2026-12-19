@@ -4,6 +4,10 @@ Start at [Step 0](SKILL.md#step-0--apply-this-skill). Use [Terms](TERMS.md#terms
 
 Follow these rules throughout planning:
 
+- Check project sources for facts. Reuse explicit answers that still apply to this request.
+- Group independent questions within each step. Ask dependent questions after you record the answers they require.
+- Keep [decision authority](ROLES.md#decision-authority) unchanged. Never treat information or silence as approval.
+
 - Use [SPEC-LAYOUT.md](SPEC-LAYOUT.md) for document paths and contents. Follow [STATUS-REGISTER.md](STATUS-REGISTER.md) for register updates.
 - Apply [Lite project](SHORT-PATHS.md#lite-project) as soon as the user selects `lite`, including a provisional selection.
 - For each [specification approval](SPEC-LAYOUT.md#specification-approval), identify the Markdown file by path and version.
@@ -19,7 +23,7 @@ Perform this check before brainstorming a new project, feature or extension. Inc
 **Procedure**
 
 1. Check the repository and the relevant wiki pages, if available. Follow [Governing context](GOVERNING-CONTEXT.md#governing-context).
-2. Ask the user whether other sources or constraints apply.
+2. Ask whether other sources or constraints apply unless the user has already answered for this work.
 3. List the applicable sources and the references to include in `brainstorm.md`.
 4. Identify missing sources and the decisions or work that depend on them.
 5. Ask the user for the missing files or their location. If the project uses `docs/wiki/raw/`, the user can add the files there.
@@ -41,9 +45,9 @@ Complete Step 1 first. Brainstorm each new project and each non-trivial feature.
 1. For an existing project, inspect the repository instructions, specifications, code and documentation. Record the existing architecture and compatibility constraints.
 2. At the first iteration, create the register from the template if necessary. Create the feature row and `brainstorm.md` if they do not already exist.
 3. For a `lite` project, use the project brainstorm. Add a section for each later addition involving create, read, update or delete operations unless the user requests a separate feature.
-4. Restate the idea. Ask who benefits, how to measure success and what to exclude. Suggest alternatives.
+4. Restate the idea. Summarise the intended beneficiaries, success measures and exclusions. Ask about missing or unclear requirements. Suggest alternatives.
 5. Group the answers. Compare the preferred approach with its expected cost, value and assumptions. Challenge unnecessary complexity.
-6. Record each answer, synthesis, change of direction and decision before asking the next question. If you cannot update the document, stop the interview.
+6. Record each answer, synthesis, change of direction and decision as you receive it. Finish the record before the next round. If you cannot update the document, stop the interview.
 7. Repeat the interview until the requirements are clear.
 
 Keep the conclusions in `brainstorm.md`. Include the objective, user value, constraints, principles, non-goals and scope boundaries. Record the applicable requirements, source references, wiki links, decisions, open questions, blockers and iteration history.
@@ -78,10 +82,16 @@ Create `architecture.md` for the first feature. Ask about technical, organisatio
 
 **Existing project**
 
-Ask whether the user wants to review the architecture.
+If the approved brainstorm requires a change to the approved architecture, explain why. Resolve any open questions about constraints.
+Follow [Architecture changes](SPEC-LAYOUT.md#architecture-changes). Submit the updated document for approval by path and version.
+Skip the preliminary question about reviewing the architecture. Honour any request for a wider review.
 
-- If yes, follow the new project questions. Create or update the architecture document. Preserve previous decisions.
-- If no, use the existing code as the baseline. Preserve the approved architecture.
+If the approved architecture is unchanged, verify the [recorded approval](SPEC-LAYOUT.md#approval-verification), the profile and the style. Check consistency with the approved brainstorm and the governing context. If all checks pass, reuse the approval and tell the user which version applies. Ask no preliminary question. Honour any request for a wider review.
+
+Confirm missing profile or style information under [Existing projects](SPEC-LAYOUT.md#existing-projects). If there is no approved baseline, ask whether to review or retain the existing architecture unless the user has already decided. If you cannot verify an approval, request it again.
+
+- If the user requests a review, follow the new project questions. Create or update the architecture document. Preserve previous decisions.
+- If the user retains the architecture, use the existing code as the baseline. Preserve the approved architecture.
 - If the user retains the existing architecture and no document exists, record the observed stack, modules, seams and constraints. Label the record `observed baseline, not decided`. Ask the user to confirm the proposed profile and observed style. If no style is evident, recommend `none`.
 
 **Both cases**
@@ -101,7 +111,19 @@ Obtain user approval for the initial architecture and every change to it. Reuse 
 
 **Commit**
 
-On approval, update the feature's architecture state. Commit the architecture, register, applicable wiki pages, `CONTEXT.md` and any requested presentation. Include `CONTEXT-MAP.md` when the selected style uses it.
+On approval, update the feature's architecture state and record the required notes. Check the architecture, register, applicable wiki pages, `CONTEXT.md` and any requested presentation. Include `CONTEXT-MAP.md` when the selected style uses it.
+
+Commit all Step 3.1 changes. If you verified an existing approval and no Step 3.1 changes remain, proceed to Step 3.2 without an empty commit.
+
+#### Default deferral in the architecture commit
+
+You may include the [design deferral](SPEC-LAYOUT.md#design-deferral) in the Step 3.1 commit only when all these conditions hold:
+
+- The confirmed project profile is `lite` and the default applies. No design decision or user request conflicts with it.
+- The architecture is approved and consistent with the brainstorm.
+- Step 3.1 already requires a commit. You can record the deferral immediately without delaying that commit.
+
+Record both decisions and their dates in the [register](STATUS-REGISTER.md#steps-31-and-32--feature). Include any applicable wiki changes. Keep existing commits unchanged.
 
 ### 3.2 Feature design (`docs/specs/<feature-slug>/design.md`)
 
@@ -110,7 +132,7 @@ On approval, update the feature's architecture state. Commit the architecture, r
 | `full` | Only when the user explicitly requests or approves deferral. |
 | `lite` | Defer by default. |
 
-If you defer the design, record the deferral in `brainstorm.md`. Set `design.state` to `deferred` in the feature row. Record the decision date.
+If you defer the design, follow the [design deferral rules](SPEC-LAYOUT.md#design-deferral).
 
 Otherwise, prepare `design.md`:
 
@@ -122,7 +144,9 @@ Otherwise, prepare `design.md`:
 
 **Exit and commit**
 
-On approval, set `design.state` to `approved`. On approval or deferral, commit the register and applicable wiki changes. Include the design and any requested presentation when available. Include the updated brainstorm for a deferral.
+If Step 3.1 recorded the default deferral, verify that it still applies and that the record is complete. If both checks pass and no changes remain, proceed to Step 4 without another commit. If the decision changed, preserve the previous record and follow the applicable rule above.
+
+On approval, set `design.state` to `approved`. On approval or deferral, commit the register and applicable wiki changes. Include the design and any requested presentation when available.
 
 ## Step 4 — Plan: cut into slices
 
@@ -140,10 +164,12 @@ Check all three conditions. If a condition fails, return to the indicated step.
 
 Read [Slice discipline](SLICE-DISCIPLINE.md). Derive slices only from approved specifications.
 
+For a question that could invalidate the plan, consider the [investigation procedure](SLICE-DISCIPLINE.md#investigations).
+
 1. Create a numbered specification for each slice in `docs/specs/<feature-slug>/slices/`. Use the [initial specification](SPEC-LAYOUT.md#step-4--initial-specification) requirements. Include the lane and the envelope forecast.
 2. For a dependency chain, identify the owner of each shared field and path.
 3. Recommend an order and explain the reasons. The user decides the priority and binding constraints.
-4. Check the [project concurrency decision](CONCURRENCY.md#prerequisites). Ask once per project. Do not repeat the question for each slice.
+4. Check the [concurrency decision](CONCURRENCY.md#prerequisites) and its scope. Use sequential execution by default. Ask for authorisation only when you propose concurrent work that meets the other prerequisites and no decision covers it. Group eligible slices in one request. Keep execution sequential until the user explicitly authorises it to run concurrently. Record the decision before enabling concurrent execution.
 5. In one register note, record the recommendation, reasons, user decision, lanes and applicable project authorisation.
 6. [Register each slice and investigation](STATUS-REGISTER.md#how-the-process-writes-the-register) in the agreed order. Validate each row.
 

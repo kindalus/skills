@@ -6,7 +6,7 @@
 
 Determine the applicable procedure and preparation requirements for each request and slice.
 
-Classify the request at Step 0.
+At Step 0, classify the request. [Trace the impact](#trace-the-impact) before using a short path.
 
 Classify each slice at Step 4.
 
@@ -20,7 +20,7 @@ Use the first condition that applies.
 | --- | --- | --- |
 | 1 | Existing behaviour is incorrect. | Bug fix |
 | 2 | The request satisfies all [refactor requirements](SHORT-PATHS.md#behaviour-free-refactor-r-lane). | Refactor (formerly R-lane) |
-| 3 | The request satisfies all trivial change requirements. | Trivial change |
+| 3 | The request satisfies all [trivial change requirements](SHORT-PATHS.md#trivial-change). | Trivial change |
 | 4 | None of the previous conditions applies. | Feature |
 
 Follow the procedure that applies to the request type.
@@ -28,83 +28,70 @@ Follow the procedure that applies to the request type.
 | Request type | Procedure | Initial requirement |
 | --- | --- | --- |
 | Bug fix | [Bug fix workflow](SHORT-PATHS.md#bug-fix-workflow) | Reproduce the failure. |
-| Refactor | [Behaviour-free refactor](SHORT-PATHS.md#behaviour-free-refactor-r-lane) | Prepare the technical note and verify the initial gate. |
+| Refactor | [Behaviour-free refactor](SHORT-PATHS.md#behaviour-free-refactor-r-lane) | Check [eligibility for the simplified procedure](SHORT-PATHS.md#simplified-standalone-refactor). Confirm the scope and run the initial gate. |
 | Trivial change | [Trivial change](SHORT-PATHS.md#trivial-change) | Write a failing test. |
 | Feature | [Planning](PLANNING.md) | Start at Step 1 or resume at the recorded step. |
 
 ## Slice classification
 
-Classify each slice independently.
+Classify each implementation slice and investigation by its actual impact and functional risk. Use the same criteria in `lite` and `full` projects. Keep the project profile unchanged.
 
-Use the project's active profile and the scope of the slice.
+### Trace the impact
 
-| Order | Condition | Lane |
-| --- | --- | --- |
-| 1 | The project profile is `lite`. | Lite |
-| 2 | The slice satisfies at least one transversal criterion. | Transversal |
-| 3 | The slice satisfies all local criteria. | Local |
+1. Identify what changes. Compare the current and proposed inputs, outputs, errors, state changes and side effects.
+2. Trace consumers. Check callers, readers of stored data, event subscribers and users of the result.
+3. Trace dependencies. Check what the code calls, reads, writes or publishes. Check which values you send, when you send them and in what order. Check how the code uses each response.
+4. Assess the consequences of an incorrect result. Consider who could be affected, the severity of the harm and whether the change can be reversed.
 
-A feature may contain slices with different lanes.
+Follow each affected path through indirect consumers and dependencies. Stop at a boundary when evidence shows that the relevant behaviour and effects stay the same. A reference alone does not prove impact. Check contracts, tests and actual use. An unchanged signature can still carry a different value.
 
-Record the lane in the slice spec.
+For an investigation, assess the reach and risk of the answer that other work will rely on.
+
+For a short path, use the same four checks to confirm eligibility. Resolve any uncertainty about scope or eligibility before continuing.
+
+For a [trivial change](SHORT-PATHS.md#trivial-change), confirm eligibility before selecting a reviewer. If the change no longer qualifies, follow the reclassification procedure in that section.
+
+For a sequential bug fix, check [Transversal](#transversal) first. If any criterion applies, require independent review. Otherwise, check whether the evidence confirms all [Lite criteria](#lite). Apply the [review requirements](ROLES.md#review-requirements). If evidence is insufficient, require independent review.
+
+You do not need to distinguish Local from Transversal solely to select a reviewer. This check requires no additional slice spec, impact map or commit.
 
 ## Classification criteria
 
-### Lite
-
-Use the Lite lane for every slice in a project with the `lite` profile.
-
-This rule also applies to the first slice of a dependency chain.
-
-If the project's complexity justifies a profile change, explain the reasons to the user.
-
-Do not change the project profile without the applicable authorisation.
-
-### Local
-
-Use the Local lane in a `full` project when all the following conditions hold:
-
-- The slice belongs to one module or context.
-- The slice does not change a shared convention.
-- The slice does not change a shared field.
-- The slice does not change a shared guard.
-- The slice does not introduce or change a migration.
-- The slice does not start a dependency chain.
+Use the first matching lane. Record the lane and a brief reason in the slice spec. Cite the evidence for the affected boundaries and the functional risk. Reuse the impact map when available. If evidence is missing, follow [Classification uncertainty](#classification-uncertainty).
 
 ### Transversal
 
-Use the Transversal lane in a `full` project when any of the following conditions holds:
+Use Transversal if any condition holds:
 
-- The slice crosses module boundaries.
-- The slice crosses context boundaries.
-- The slice changes a shared convention.
-- The slice changes a shared field.
-- The slice changes a shared guard.
-- The slice introduces or changes a migration.
-- The slice starts a dependency chain.
+- The effect reaches another module or context.
+- The change affects a shared contract, field, convention or guard.
+- The slice introduces or changes a migration, or starts a dependency chain.
+- A credible failure could cause serious harm, even within one function. Examples include incorrect tax charges, unauthorised access and irreversible data loss.
+
+### Lite
+
+Use Lite only when all conditions hold:
+
+- The effect is isolated to one behaviour and can be verified directly.
+- No other consumer or dependency needs to adapt. The change preserves shared contracts and side effects outside that behaviour.
+- The consequences of an error are minor and easy to reverse.
+
+### Local
+
+Use Local for the remaining changes confined to one module and context. Examples include a change to several internal rules or a reversible error that requires manual correction.
+
+### Examples
+
+| Change | Evidence | Lane |
+|---|---|---|
+| Adjust spacing on one screen | No other view changes. A visual check covers the change. Errors are easy to reverse. | Lite |
+| Change the type of a private aggregate property | Several internal rules need changes. Stored data and external contracts stay the same. Errors require local correction. | Local |
+| Change a pure function | The result determines the tax charged on invoices. An incorrect result can cause financial harm. | Transversal |
+| Change the order of steps in a saga | The change affects payment retries and stock compensation in other modules. | Transversal |
 
 ## Preparation requirements
 
-Apply the requirements for the selected lane.
-
-| Requirement | Lite | Local | Transversal |
-| --- | --- | --- | --- |
-| Acceptance scenarios | Required | Required | Required |
-| Feasibility design | One line per scenario | Per scenario | Per scenario |
-| Impact map | None | Short | Full |
-| Delivery package, when applicable | None | Short | Full |
-| Pre-mortem | None | None | Required |
-| Independent implementation review | Conditional | Required | Required |
-
-For Local and Transversal slices, require a delivery package only when the implementer did not prepare the slice.
-
-For a Lite slice, independent implementation review is required during concurrent execution.
-
-Follow the detailed requirements in [Preparation](PREPARATION.md#proportionality).
-
-Do not omit a required preparation activity.
-
-Do not impose preparation activities that the selected lane does not require.
+For the selected lane, follow the [preparation table](PREPARATION.md#proportionality). Check the [review requirements](ROLES.md#review-requirements) for the lane and execution mode.
 
 ## Classification uncertainty
 
@@ -118,12 +105,12 @@ If the classification is uncertain:
 6. Ask the user for a decision.
 7. Wait for the decision before you continue the affected work.
 
-If the choice is between Local and Transversal, recommend Transversal.
+If several lanes remain possible, recommend the one with the most preparation requirements.
 
 Do not request confirmation when the classification criteria determine the result.
 
 ## Classification confirmation
 
-At Step 5.1, verify that the recorded lane still matches the scope and the project profile.
+At Step 5.1 and when new evidence changes the impact or risk, reassess the lane. Update the spec and complete any missing preparation before proceeding. Recheck admission, capacity and review requirements. Apply the [reapproval rules](SPEC-LAYOUT.md#changes-and-reapproval) when applicable.
 
 If the classification is uncertain, follow [Classification uncertainty](#classification-uncertainty).

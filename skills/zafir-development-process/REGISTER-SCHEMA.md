@@ -20,7 +20,9 @@ The Zafir profile adds requirements specific to the Zafir development process.
 
 ## Applicability
 
-Read this document when creating, validating or extending a status register.
+Use the [index](#document-index) to read the sections for your task. Consult examples as needed.
+
+When creating, updating, validating or extending a register, check all applicable [conformance requirements](#conformance-requirements).
 
 Apply the schema version, register profile and options declared by the project.
 

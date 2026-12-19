@@ -23,6 +23,10 @@ field removal only after checking the complete replacement row.
 Example:
     python3 json_merge_by_id.py candidate.json rows.json --protect-register
 
+With --protect-register, use --show-affected to list IDs for readiness checks.
+This read-only mode prints a JSON array instead of the diff. It follows dependsOn
+in the proposed table. It cannot detect changes outside the rows or grant admission.
+
 The preview shows changed lines after serialisation and a summary.
 A warning indicates that writing could also reformat the file.
 Use --write to replace TARGET atomically if its serialised contents change.
@@ -168,6 +172,43 @@ def merge(target: Any, source: Any, path: str, key: str, keep: list[str], *, pro
     return merged, counts
 
 
+def affected_ids(target, merged):
+    """List changed rows and downstream dependents in table order."""
+    from graphlib import CycleError, TopologicalSorter
+
+    def content(row):
+        return json.dumps(row, sort_keys=True, allow_nan=False)
+
+    old = {row["id"]: row for row in target["table"]}
+    dependents = {row["id"]: [] for row in merged["table"]}
+    changed = set()
+    graph = TopologicalSorter()
+    for row in merged["table"]:
+        key = row["id"]
+        deps = row.get("dependsOn")
+        if not isinstance(deps, list):
+            raise ValueError(f"{key}: expected an array in dependsOn.")
+        for dep in deps:
+            if not isinstance(dep, str) or dep not in dependents:
+                raise ValueError(f"{key}: invalid dependsOn reference {dep!r}.")
+            dependents[dep].append(key)
+        graph.add(key, *deps)
+        if key not in old or content(old[key]) != content(row):
+            changed.add(key)
+    try:
+        graph.prepare()
+    except CycleError as exc:
+        raise ValueError(f"Dependency cycle: {exc.args[1]}") from exc
+
+    pending = list(changed)
+    while pending:
+        for key in dependents[pending.pop()]:
+            if key not in changed:
+                changed.add(key)
+                pending.append(key)
+    return [key for key in dependents if key in changed]
+
+
 def serialize(value: Any, indent: int) -> str:
     return json.dumps(value, ensure_ascii=False, indent=indent, allow_nan=False) + "\n"
 
@@ -187,7 +228,11 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--write", action="store_true", help="Write changes to TARGET. The default is a preview.")
     parser.add_argument("--protect-register", action="store_true",
                         help="Protect scheduling fields, row fields and evidence in table.")
+    parser.add_argument("--show-affected", action="store_true",
+                        help="List changed and dependent IDs only. Requires --protect-register.")
     args = parser.parse_args(argv)
+    if args.show_affected and (args.write or not args.protect_register):
+        parser.error("--show-affected requires --protect-register and cannot use --write.")
     if args.protect_register and (args.list != "table" or args.key != "id"):
         parser.error("--protect-register requires --list table and --key id")
     keep = [field.strip() for field in args.keep.split(",") if field.strip()]
@@ -201,6 +246,9 @@ def main(argv: list[str]) -> int:
             print("json_merge_by_id: warning: SOURCE notes are not merged. Reconcile them separately.",
                   file=sys.stderr)
         merged, counts = merge(target, source, args.list, args.key, keep, protect=args.protect_register)
+        if args.show_affected:
+            print(json.dumps(affected_ids(target, merged)))
+            return 0
         before, after = serialize(target, args.indent), serialize(merged, args.indent)
         after.encode("utf-8")
     except (OSError, ValueError) as exc:

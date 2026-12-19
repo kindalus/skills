@@ -2,11 +2,13 @@
 
 Use this procedure after [planning](PLANNING.md#step-4--plan-cut-into-slices). Follow [SKILL.md](SKILL.md) and use the definitions in [Terms](TERMS.md#terms).
 
-Prepare the slice spec for approval. Run existing tests as needed. You may create a technical test solely to check the environment. Wait until Step 5.5 to write behaviour tests or implement slice behaviour.
+Prepare the slice spec for approval. Run existing tests as needed. For implementation slices, you may create a technical test solely to check the environment. For investigations, use only existing commands and tests. Wait until Step 5.5 to write behaviour tests or implement slice behaviour.
 
 ## Proportionality
 
-Apply the [requirements for the selected lane](CLASSIFICATION.md#preparation-requirements). Complete each required activity. Do not require activities from another lane.
+Complete the activities required for the [selected lane](CLASSIFICATION.md#slice-classification). Do not impose activities from another lane.
+
+For an [investigation](SLICE-DISCIPLINE.md#investigations), replace acceptance scenarios and feasibility designs with completion criteria and verification methods. Keep the other requirements.
 
 | Activity | Lite | Local | Transversal |
 |---|---|---|---|
@@ -16,13 +18,13 @@ Apply the [requirements for the selected lane](CLASSIFICATION.md#preparation-req
 | [Delivery package](#delivery-package) if another person or agent prepared the slice | None | Items 1, 4 and 5 | All items |
 | Independent pre-mortem | None | None | Required |
 
-In a `lite` project, use Lite even for the first slice of a dependency chain. In a `full` project, the first slice of a chain is Transversal.
+Confirm the [lane](CLASSIFICATION.md#classification-confirmation) from the impact and risk. A slice that starts a dependency chain is Transversal in either project profile.
 
 For a refactor, bug fix or trivial change, use the applicable [short path](SHORT-PATHS.md).
 
 ## Decision round
 
-Use one decision round each for preparation, admission, execution and integration. For Lite, ask questions during preparation only if a decision is needed.
+During preparation, admission, execution and integration, hold one decision round per activity only if a user decision is needed. If no decision is pending, continue without asking for confirmation. Obtain all required approvals at the specified steps.
 
 - Group all open questions for which the prerequisites are settled.
 - For each question, present the options, their consequences and your recommendation.
@@ -44,16 +46,16 @@ This timing rule applies only to preparation. Before execution, the authoritativ
 
 Do not repeat this check while the approved spec waits for admission.
 
-At admission, compare the current integration branch with the approval commit. If Phase 1 shares the first Phase 2 commit, compare with `base`.
+At admission, compare the current integration branch with the Phase 1 approval commit.
 
-Check the changes against the envelope. For `full`, also check the impact map. For `lite`, also check the acceptance scenarios and approved seams.
+Check the changes against the envelope. For Local and Transversal, also check the impact map. For Lite implementation slices, check the approved scenarios and seams. For investigations in any lane, check the approved criteria and method.
 
-Apply the first matching action below. If several changes require an amendment, address them together.
+Reassess the [lane](CLASSIFICATION.md#classification-confirmation) if the impact or risk has changed. Apply the first matching action below. If several changes require an amendment, address them together.
 
 | Effect | Action |
 |---|---|
 | The change affects the architecture. | Return to [Step 3.1](SPEC-LAYOUT.md#architecture-changes). Then reassess the affected spec. |
-| The change affects scope, expected behaviour, a success condition, an approved scenario or a contract. | Identify all affected consumers. Record how to handle each one. Submit one amendment through Step 5.4. |
+| The change affects scope, expected behaviour, a success condition, an approved scenario or a contract. | Identify all affected consumers and dependencies. Record how to handle each one. Submit one amendment through Step 5.4. |
 | Only the impact map needs an update. | Update the map. No new approval is required. |
 | The change has no effect on the approved work or the map. | Record the check result. |
 
@@ -76,11 +78,13 @@ Continue when the slice is registered, within the approved scope and ready for s
 4. Check the decisions against the [governing context](GOVERNING-CONTEXT.md). Record durable deliberations in the project wiki and link them from the spec. Without a wiki, use the designated decision document.
 5. Resolve `assessments.governingContext` and record the supporting references.
 
-If a required source is missing, mark the assessment as `blocked`. If a required decision remains open or another gap prevents specification, set `spec.state` to `blocked`. Identify each blocker in the affected object's `qualifier`. Record how to remove the blocker in `nextAction`. Update readiness and explain each negative result in `reason`. Stop the affected work until the blocker is resolved.
+For an investigation, keep the question open. The decision the investigation must produce is a result. It does not block preparation. A decision needed to define the scope or method is a prerequisite.
 
-If no gaps remain, record `no open decisions` in the refined spec. Include the preparation documents in Phase 1.
+If a required source is missing, mark the assessment as `blocked`. If a decision needed for preparation remains open or another gap prevents specification, set `spec.state` to `blocked`. Identify each blocker in the affected object's `qualifier`. Record how to remove the blocker in `nextAction`. Update readiness and explain each negative result in `reason`. Stop the affected work until the blocker is resolved.
 
-A Lite slice with no open decisions can proceed directly to Step 5.4. Resolve its governing context before approval.
+For an investigation with no preparation gaps, record `no open decisions about the method or scope`. For other slices with no gaps, record `no open decisions` in the refined spec. Include the preparation documents in Phase 1.
+
+A Lite slice can proceed directly to Step 5.4 when no preparation decisions or other blockers remain. Resolve the governing context before approval.
 
 ## 5.3 Keep documentation in sync
 
@@ -93,6 +97,8 @@ Apply these rules throughout Step 5, including when a Lite slice proceeds direct
 ## 5.4 Agree the seams, then define the acceptance scenarios
 
 ### Prepare the specification
+
+For an investigation, replace items 2–7 with the method and evidence requirements in the [investigation procedure](SLICE-DISCIPLINE.md#investigations). Keep items 1 and 8–10.
 
 1. Prepare the [impact map](#impact-map) when the lane requires it.
 2. List the public interfaces where each behaviour can be observed. Explain each choice. Reuse tested seams without asking when the approved use remains unchanged.
@@ -107,7 +113,7 @@ Apply these rules throughout Step 5, including when a Lite slice proceeds direct
 
 ### Obtain approval
 
-Confirm that each success condition and each behavioural requirement has a feasible scenario at a listed seam. Resolve outstanding blockers before approval.
+For an investigation, confirm that each completion criterion has a feasible verification method. Approval covers the investigation plan. Obtain any required approval of the [result](SLICE-DISCIPLINE.md#establish-the-result) before closure. For an implementation slice, confirm that each success condition and each behavioural requirement has a feasible scenario at a listed seam. Resolve outstanding blockers before approval.
 
 Follow [Slice approval](SPEC-LAYOUT.md#slice-approval). Present the Markdown path and version, even when all seams are reused. Identify open decisions, options, consequences and recommendations.
 
@@ -123,21 +129,19 @@ If the Slice Lead is not the integrator, the Slice Lead gives the approved files
 
 Include the approved spec, register updates, applicable wiki pages and any terms added to `CONTEXT.md`. Include the renderer if the project adopted it during this phase.
 
-Generate HTML only on request. Apply the [presentation commit rules](SPEC-LAYOUT.md#commit-rules). For Lite, exclude the presentation from approval and the Phase 1 commit even when requested.
+Generate HTML only on request. Apply the [presentation commit rules](SPEC-LAYOUT.md#commit-rules). For projects with the `lite` profile, exclude the presentation from approval and the Phase 1 commit even when requested.
 
-Normally, the integrator creates the Phase 1 commit on the integration branch, between integrations. Do not run this commit and an integration at the same time. This commit is the slice's `base`.
-
-For Lite, combine Phase 1 with the first Phase 2 commit only if the authoritative register already permits implementation. Otherwise, keep the commits separate. For a [combined commit](SPEC-LAYOUT.md#combine-phase-1-with-the-first-phase-2-commit), use the slice branch and set `base` to the parent commit. All admission requirements still apply.
+The integrator creates a separate Phase 1 commit on the integration branch between integrations. This commit is the slice's `base`. Apply all [admission requirements](CONCURRENCY.md#admission) before Step 5.5.
 
 ## Impact map
 
-Use a call graph or an exhaustive literal search. For database objects, also inspect the catalogue of the actual migrated database. Reading the source alone is insufficient.
+Include affected consumers and dependencies from the [impact check](CLASSIFICATION.md#trace-the-impact). Use a call graph or an exhaustive literal search. For database objects, also inspect the catalogue of the actual migrated database. Reading the source alone is insufficient.
 
 For each point, record:
 
 - Its `file:line` reference.
 - Its classification. Identify a required change, a consumer to adapt, an unaffected item or work for another slice.
-- The supporting scenario, guard or existing test.
+- The supporting scenario, guard or existing test. For investigations, cite the applicable criterion and source.
 
 State the limits of the tools. Consider reflection, dynamic SQL, generated code and external consumers.
 
@@ -153,16 +157,16 @@ State the limits of the tools. Consider reflection, dynamic SQL, generated code 
 - Conflicts with slices already prepared or in execution.
 - Test environment requirements, including the toolchain, images, ports and browser.
 
-Complete the map before Step 5.5. Use the RED results to confirm it.
+Complete the map before Step 5.5. For implementation slices, confirm the map with the RED results. For investigations, check the map against the findings and evidence from the approved method.
 
 ## Delivery package
 
-If the implementer prepared the slice, no package is required. Otherwise, use items 1, 4 and 5 for Local and all seven items for Transversal. Lite never requires a package.
+Use the [preparation table](#proportionality) to select the required items. For a Transversal slice, complete item 7 even when no handover is required.
 
 1. **Action for each map point.** Connect the consumer and cite the applicable spec rule, leave it unchanged, assign it to a named slice or refer it for migration or amendment. Leave no action undecided.
 2. **Shared conventions.** Cite `architecture.md`. If a convention is missing, return to Step 3.1 and define it once.
 3. **Ownership.** Identify the owner of each shared field and path before the first slice of the chain or feature starts.
 4. **Additional pre-authorised classes.** List each class beyond M1–M3 exactly or cite the project decision and its limits. List all exceptions together.
-5. **Environment check.** Run a minimal test in the actual environment. Check the toolchain, images, permissions, fixtures, ports and browser as applicable. Use an existing test or create a technical test solely for this check. Correct failures before handover.
+5. **Environment check.** Run a minimal test in the actual environment. Check the toolchain, images, permissions, fixtures, ports and browser as applicable. Use an existing test. Only for implementation slices, you may create a technical test solely for this check. If an investigation needs a new test, follow the [investigation procedure](SLICE-DISCIPLINE.md#investigations). Correct failures before handover.
 6. **Guard plan.** Identify each affected guard. Describe the M2 change or how to strengthen the guard. Obtain approval with the spec.
 7. **Independent pre-mortem.** Before approval, ask a [reviewer](ROLES.md#roles) who neither prepared nor directed the specification to examine it. Check for impossible scenarios, map points without actions, conflicts and missing fixtures, resources or change classes.

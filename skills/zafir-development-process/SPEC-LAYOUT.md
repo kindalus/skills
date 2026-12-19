@@ -2,16 +2,10 @@
 
 ## Purpose
 
-This document defines the rules for:
+Use the [index](#document-index) to find the rules for specifications and slice commits.
+Read each applicable section before the task. Consult examples as needed.
 
-- Organising and naming specification files.
-- Preparing and approving specifications.
-- Generating HTML presentations.
-- Recording project architecture and feature design.
-- Locating the status register.
-- Creating slice commits.
-
-Use this document when reading, creating, reviewing or updating specifications and when preparing slice commits.
+At the first slice approval, check [renderer adoption](#renderer-adoption) even if the user did not request HTML.
 
 Follow the applicable development procedure in [SKILL.md](SKILL.md#procedures-and-references).
 
@@ -139,6 +133,8 @@ The slice number identifies the slice. The register determines the execution ord
 
 Do not renumber slices when the execution order changes.
 
+Follow the applicable dependency and admission rules when determining execution order.
+
 #### Example
 
 ```text
@@ -157,8 +153,6 @@ docs/specs/invoicing/
 | `invoicing-01` | `01-create-invoice.md` | 1 |
 | `invoicing-03` | `03-print-invoice.md` | 2 |
 | `invoicing-02` | `02-calculate-tax.md` | 3 |
-
-Follow the applicable dependency and admission rules when determining execution order.
 
 ### Lite projects
 
@@ -417,12 +411,14 @@ Reference the following documents:
 - The applicable sections of `architecture.md`.
 - The applicable `design.md`, if it exists.
 
+For a shared rule, cite the applicable section of the approved source and state how it affects this slice. Avoid copying the full rule. Keep the slice objective, exclusions, success conditions and verification criteria in the slice spec.
+
 #### Scope
 
 Record:
 
 - The objective of the slice.
-- The behaviour to deliver.
+- The behaviour to deliver. For an investigation, record the question, time limit and expected result from the [investigation procedure](SLICE-DISCIPLINE.md#investigations) instead.
 - The explicit exclusions.
 - The success conditions.
 - The applicable decisions, domain rules and constraints.
@@ -430,7 +426,7 @@ Record:
 
 #### Classification and size
 
-Record the slice lane according to [Slice classification](CLASSIFICATION.md#slice-classification).
+Record the slice lane and the evidence for the impact and risk according to [Slice classification](CLASSIFICATION.md#slice-classification).
 
 If the project defines a size ceiling, record it in the slice spec.
 
@@ -473,6 +469,8 @@ Do not invent paths.
 
 Refine the initial specification before approval.
 
+For an investigation, use the criteria and methods in the [investigation procedure](SLICE-DISCIPLINE.md#investigations) in place of seams, scenarios, feasibility designs and planned contract suites. Keep the other lane requirements.
+
 Confirm the applicable lane and review the scope, decisions, dependencies and constraints.
 
 Record:
@@ -484,23 +482,13 @@ Record:
 - The behaviours that each planned contract test suite must verify.
 - The delivery package, when required.
 
-Apply the following preparation requirements.
-
-| Element | Lite | Local | Transversal |
-|---|---|---|---|
-| Acceptance scenarios | Required | Required | Required |
-| Feasibility design | One line per scenario | Per scenario | Per scenario |
-| Impact map | None | Short | Full |
-| Delivery package, when applicable | None | Short | Full |
-| Pre-mortem | None | None | Required |
-
-A delivery package is required only for Local and Transversal slices when the implementer did not prepare the slice.
-
-Follow [Preparation requirements](CLASSIFICATION.md#preparation-requirements) and [Proportionality](PREPARATION.md#proportionality).
+Use the [preparation table](PREPARATION.md#proportionality) to determine which items apply and how much detail to record.
 
 At Step 5.4, obtain user approval for the applicable version of the slice spec.
 
 ### Step 5.5 — Implementation
+
+For an investigation, follow the [investigation procedure](SLICE-DISCIPLINE.md#investigations) instead of the Stage 1 plan and derived scenario instructions below.
 
 #### Stage 1 — Implementation plan
 
@@ -513,7 +501,7 @@ Include:
 - The scope of the changes.
 - The execution order.
 
-Follow [Stage 1 — Plan](IMPLEMENTATION.md#stage-1--plan).
+For a single task, you may use the one-line plan in [Stage 1 — Plan](IMPLEMENTATION.md#stage-1--plan).
 
 #### Derived scenarios
 
@@ -529,7 +517,7 @@ Follow [Scope changes](IMPLEMENTATION.md#scope-changes).
 
 ### Step 5.7 — Final review
 
-Verify that the slice spec reflects the approved scope, implementation decisions, scenarios and amendments.
+Verify that the slice spec reflects the approved scope and amendments. Check the implementation decisions and scenarios for an implementation slice. Check the result and supporting evidence for an investigation.
 
 Verify that all applicable references are current.
 
@@ -631,11 +619,7 @@ Apply the following rules.
 | `full` | Defer the design only when the user explicitly requests or approves the deferral. |
 | `lite` | Defer the design by default. |
 
-When you defer the design:
-
-1. Record the deferral in `brainstorm.md`.
-2. Set the feature's `design.state` to `deferred` in the status register.
-3. Record the decision date.
+Record the deferral in the [status register](STATUS-REGISTER.md#steps-31-and-32--feature). Keep the approved `brainstorm.md` unchanged if the only change is the deferral. Preserve earlier deferral records.
 
 Do not defer the project architecture.
 
@@ -953,7 +937,7 @@ Follow the commit instructions in:
 
 ### Phase 1 — Preparation
 
-Create the Phase 1 commit at the end of Step 5.4, after the user approves the slice spec.
+Create a separate Phase 1 commit at the end of Step 5.4, after the user approves the slice spec.
 
 Include:
 
@@ -970,11 +954,17 @@ The integrator creates this commit on the integration branch.
 
 Use the Phase 1 commit as the `base` of the slice branch.
 
-For `lite` projects, see [Lite project exceptions](#lite-project-exceptions).
+Apply the [admission requirements](CONCURRENCY.md#admission) before starting Step 5.5.
 
 ### Phase 2 — Implementation
 
 Create Phase 2 commits on the slice branch during Step 5.5.
+
+For an investigation, use the following rules instead of the implementation commit sequence and refactoring rules below.
+
+- In the first Phase 2 commit, reference the approved method. Include the documented findings and available evidence. Include the result if available.
+- Record `base`, `evidence.commits` and `nextAction` as specified in [Step 5.5](STATUS-REGISTER.md#step-55--implementation).
+- Include subsequent findings and the final result as they become available. Update the register when its contents change. Continue with the applicable Phase 3 and integration sequence.
 
 #### Commit sequence
 
@@ -1113,27 +1103,15 @@ Follow [Integration and completion](STANDING-RULES.md#integration-and-completion
 
 ### Lite project exceptions
 
-A `lite` project can combine commits under the following conditions.
+Only projects with the `lite` profile can combine commits under these rules. The slice lane does not grant or remove this permission.
 
-#### Combine Phase 1 with the first Phase 2 commit
+<a id="combine-phase-1-with-the-first-phase-2-commit"></a>
 
-Create the combined commit on the slice branch.
-
-Include the required contents of both commits.
-
-Use the following trailer:
-
-```text
-Phase: 2
-```
-
-Use the parent of the combined commit as `base`.
-
-Use that `base` for the freshness check and the slice review.
+Keep Phase 1 separate for new work. See [Earlier combined commits](MIGRATION.md#earlier-combined-commits) for existing work.
 
 #### Combine Phase 3 with the last green step
 
-Combine these commits only when both conditions apply:
+Investigations have no green step. For an implementation slice, combine these commits only when both conditions apply:
 
 - Refactoring produces no changes.
 - Phase 3 precedes integration.

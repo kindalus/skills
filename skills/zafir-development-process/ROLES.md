@@ -73,11 +73,7 @@ The separation requirements for independent reviews always apply.
 
 A self-review occurs when the author reviews their own work.
 
-During sequential execution, the author may perform a self-review for:
-
-- Bug fixes.
-- Trivial changes.
-- Slices in a `lite` project.
+Use the [review requirements](#review-requirements) to determine when self-review is permitted.
 
 Self-review does not remove other applicable review requirements.
 
@@ -101,15 +97,19 @@ Apply the independence requirement to the specific work under review.
 
 ### Review requirements
 
+Apply the lane rules to implementation slices and investigations. Concurrent execution always requires independent review, even when the author may review the same work in sequential execution.
+
 | Work | Review requirement |
 | --- | --- |
 | Local slice | Independent review |
 | Transversal slice | Independent review |
-| Refactor | Independent review |
+| Sequential standalone refactor that still meets all [simplified procedure conditions](SHORT-PATHS.md#simplified-standalone-refactor) | Self-review permitted |
+| All other standalone refactors | Independent review |
 | Concurrent execution, including Lite slices | Independent implementation review |
 | Sequential Lite slice | Self-review permitted |
-| Sequential trivial change | Self-review permitted |
-| Sequential bug fix | Self-review permitted |
+| Sequential [trivial change](SHORT-PATHS.md#trivial-change) that still meets all eligibility conditions | Self-review permitted |
+| Sequential bug fix with [Lite impact and risk](CLASSIFICATION.md#classification-criteria) confirmed | Self-review permitted |
+| All other bug fixes, including those with insufficient evidence | Independent review |
 | Pre-mortem required by the preparation procedure | Independent review |
 | Integration changes that require review | Independent review |
 | Amendment class confirmation | Written confirmation by a reviewer who did not write the changes |

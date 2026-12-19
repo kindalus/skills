@@ -31,7 +31,7 @@ Each term has one meaning throughout this skill.
 | Term | Definition |
 | --- | --- |
 | **Request type** | The classification that determines which procedure applies to a request. See [Request classification](CLASSIFICATION.md#request-classification). |
-| **Lane** | The classification that determines the preparation and review requirements for a slice. See [Slice classification](CLASSIFICATION.md#slice-classification). |
+| **Lane** | The classification of a slice by impact and functional risk. It determines preparation and review requirements independently of the project profile. See [Slice classification](CLASSIFICATION.md#slice-classification). |
 | **Short path** | A procedure that replaces specific steps of the standard development process for an eligible request. See [Short paths](SHORT-PATHS.md). |
 | **Tier** | A group used to order slices. The tiers are business, security and infrastructure. See [Slice ordering](SLICE-DISCIPLINE.md#slice-ordering). |
 | **Class** | A category of pre-authorised amendments. The categories are M1, M2, M3 and any additional classes the project lists. See [Mechanical amendment classes](IMPLEMENTATION.md#mechanical-amendment-classes). |
@@ -88,7 +88,7 @@ Each term has one meaning throughout this skill.
 | --- | --- |
 | **Combined tree** | The complete repository content that results from merging the candidate changes with the integration branch. See [Integration queue](CONCURRENCY.md#integration-queue). |
 | **Verified tree** | The repository content on which the gate passed. See [Reuse of verification evidence](STANDING-RULES.md#reuse-of-verification-evidence). |
-| **Base** | The commit where the slice branch starts. The register stores its identifier in `base`. Normally, this is the Phase 1 commit. If a `lite` project combines Phase 1 with the first Phase 2 commit, the parent of that commit is the base. See [Lite project](SHORT-PATHS.md#lite-project). |
+| **Base** | The commit where the slice branch starts. The register stores its identifier in `base`. Use the Phase 1 commit for new work. See [Earlier combined commits](MIGRATION.md#earlier-combined-commits). |
 | **Envelope** | A forecast of the paths (`plannedFiles`) and optional areas (`areas`) a slice may change. It reserves neither paths nor areas. See [Admission](CONCURRENCY.md#admission). |
 | **Area** | A declared directory whose direct files are included in the envelope forecast. See [Areas](REGISTER-OPTIONS.md#areas). |
 | **Envelope forecast** | The set of repository paths and applicable areas that a slice is expected to change. See [Envelope forecast](SPEC-LAYOUT.md#envelope-forecast). |
@@ -97,7 +97,7 @@ Each term has one meaning throughout this skill.
 | **Batch branch** | A temporary branch that combines changes for verification and integration as a batch. See [Batches](CONCURRENCY.md#batches). |
 | **Integration commit** | A commit that merges a work branch into the integration branch or a batch branch. See [Integration methods](STANDING-RULES.md#integration-methods). |
 | **Integration branch** | The single branch that holds the authoritative register. It receives only trees that pass the gate. See [Integration queue](CONCURRENCY.md#integration-queue). |
-| **Freshness check** | At admission, compare changes on the integration branch since approval with the envelope. If Phase 1 shares the first Phase 2 commit, use `base` as the starting point. For `full`, also compare the changes with the impact map. For `lite`, also compare them with the acceptance scenarios and approved seams. See [Just-in-time and freshness](PREPARATION.md#just-in-time-and-freshness) and [Lite project](SHORT-PATHS.md#lite-project). |
+| **Freshness check** | At admission, compare changes on the integration branch since approval with the envelope. Check the impact map for Local and Transversal, the approved scenarios and seams for Lite implementation slices, and the approved criteria and method for investigations. See [Just-in-time and freshness](PREPARATION.md#just-in-time-and-freshness) and [Lite project](SHORT-PATHS.md#lite-project). |
 | **Concurrent execution** | The execution of two or more slices during overlapping periods. See [Concurrent execution](STANDING-RULES.md#concurrent-execution). |
 | **Sequential execution** | The execution of one slice at a time. See [Default execution mode](STANDING-RULES.md#default-execution-mode). |
 | **Execution capacity** | The maximum number of capacity units available for concurrent execution. See [Execution capacity](STANDING-RULES.md#execution-capacity). |

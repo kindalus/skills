@@ -1,5 +1,9 @@
 # Standing rules
 
+At Step 0, check [commit restrictions](#withheld-authorisation).
+Check [dependencies](#dependency-handling) even for sequential slices.
+Before each action, check which rules apply. Repeat this check when the scope or execution mode changes.
+
 <a id="green-means-the-whole-gate"></a>
 
 ## Verification requirements
@@ -80,6 +84,7 @@ Do not create a reversal procedure that cannot restore the previous state.
 | Execution through a merge queue | Complete Step 5.7 first. Run Step 5.6 on the combined tree. |
 | Subsequent changes to code, tests, migrations or build inputs | Run the gate again. |
 | Integration | Verify that valid gate evidence covers the combined tree. |
+| Feature closure | Apply [Verification at feature closure](#verification-at-feature-closure). |
 
 Follow the additional verification requirements of the applicable short path.
 
@@ -95,6 +100,17 @@ Use the rules in [Integration queue](CONCURRENCY.md#integration-queue) to determ
 | Only eligible documentation changes exist. | Run the applicable document validators. |
 | Changes affect code, tests, migrations or build inputs. | Run the gate on the combined tree. |
 | The integration produces conflicts. | Follow the conflict resolution and verification procedure in the integration queue. |
+
+### Verification at feature closure
+
+At [Step 6](IMPLEMENTATION.md#step-6--close-the-feature), reuse the latest integration evidence only if all conditions hold:
+
+1. You can verify the original passing whole gate run, its source and the revision it covered. If the integration reused evidence, trace it to the original run.
+2. The proposed closing tree matches the verified tree or differs only in [eligible documentation](#changes-that-do-not-require-a-new-gate). Include changes from other features in the comparison. Run the applicable document validators.
+3. The run covered all [applicable checks](#gate-contents) for the feature, including the contract suites for every remaining implementation. Check migration and browser evidence where applicable.
+4. The relevant environment, dependencies and verification requirements remain valid. The project permits reuse at closure.
+
+If any condition fails or remains uncertain, run the whole gate on the closing tree, including all required contract suites. Resolve any failures and verify the corrections before closure. An earlier pass cannot override a later failure.
 
 ### Changes that do not require a new gate
 
@@ -406,7 +422,7 @@ Concurrent execution requires all the following conditions:
 
 If any prerequisite is missing, execute slices sequentially.
 
-Every slice that executes concurrently requires an independent implementation review. This requirement also applies to `lite` slices.
+Every slice that executes concurrently requires an independent implementation review. This requirement also applies to Lite slices.
 
 ### Admission
 
@@ -503,9 +519,7 @@ Only the integrator may update the integration branch.
 
 Create each slice branch at its `base`.
 
-Normally, the Phase 1 commit is the base.
-
-For a `lite` project that combines Phase 1 with the first Phase 2 commit, use the parent of the combined commit.
+For new work, use the Phase 1 commit as the base. Preserve the base of [earlier combined commits](MIGRATION.md#earlier-combined-commits).
 
 Create Phase 2 commits on the slice branch.
 
@@ -586,19 +600,7 @@ Verify the work without influence from its author when independent review is req
 
 ### Requirements
 
-Determine the review requirements according to [Roles](ROLES.md#roles).
-
-| Type of work | Required review |
-| --- | --- |
-| Local slice | Independent review |
-| Transversal slice | Independent review |
-| Refactor | Independent review |
-| Concurrent execution | Independent review |
-| Sequential lite slice | Self-review permitted |
-| Sequential bug fix | Self-review permitted |
-| Sequential trivial change | Self-review permitted |
-
-The independent review requirement for [concurrent execution](#concurrent-execution) takes precedence over permission for self-review.
+Apply the [review requirements](ROLES.md#review-requirements).
 
 Verify reviewer eligibility before the review starts.
 

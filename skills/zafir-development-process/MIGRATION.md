@@ -17,6 +17,12 @@ Propose each migration to the user. Explain the target version, affected data, o
 
 Each dated section describes a revision and its adoption instructions. Use the current procedures linked below for new work. Preserve previous approvals, decisions and evidence.
 
+### Earlier combined commits
+
+For new work, keep [Phase 1](SPEC-LAYOUT.md#phase-1--preparation) separate from Phase 2 in both project profiles. If Step 5.5 already started, follow the procedure in force when it started.
+
+For a valid earlier Lite commit that combined Phase 1 with the first Phase 2 commit, preserve its `Phase: 2` trailer and use its parent as `base`. Check the approval, register and commit contents under the original rules. Do not split the commit, repeat the approval or rewrite history. If the evidence is incomplete, follow the [resume procedure](SKILL.md#04-determine-the-resume-point).
+
 ## Process revision 2026-12-19
 
 Keep the process version of each slice that has started Step 5.5. Apply this revision to new work.
@@ -54,7 +60,7 @@ For the current [refactoring procedure](SPEC-LAYOUT.md#refactoring), commit chan
 | The validator required `decidedOn` for approved specs and `tests` and `commands` for defined verification and passed slice verification. It warned about missing blocker qualifiers. | The revision called for restoring missing data from the spec and approval record in the next authorised commit. |
 | The integrator created Phase 1 commits on the integration branch. | Apply by default. Preserve previous approval commits. |
 | The reference renderer was `scripts/render_slice_deck.py`. | Adopt it at the first slice approval if the project has no compatible renderer. |
-| Lite projects could combine Phase 1 with the first Phase 2 commit and Phase 3 with the last green step. | Apply from the next Lite slice. The parent of the first combined commit supplies `base`. Verification and review precede the final combined commit. |
+| Lite projects could combine Phase 1 with the first Phase 2 commit and Phase 3 with the last green step. | For the first combination, follow [Earlier combined commits](#earlier-combined-commits). For the final combination, apply the [Lite rules](SPEC-LAYOUT.md#combine-phase-3-with-the-last-green-step). |
 | The revision defined independent reviewers, including eligible fresh agent sessions. | Apply the [reviewer eligibility rules](ROLES.md#review-independence) by default. |
 | Green steps stopped updating `nextAction` individually. | For slices starting implementation after adoption, use the plan and branch to [resume Stage 3 of Step 5.5](STATUS-REGISTER.md#reading-the-register). |
 

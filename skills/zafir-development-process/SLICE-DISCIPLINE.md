@@ -11,7 +11,7 @@ For each dependency outside the slice's scope:
 - If a working implementation is available, reuse it.
 - If the dependency is unavailable, use a contract and a placeholder.
 
-For an investigation slice, see [Slice ordering](#slice-ordering).
+For an investigation slice, follow [Investigations](#investigations).
 
 ## Existing dependencies come first
 
@@ -84,7 +84,7 @@ Within each tier, order slices by dependency first. When dependencies permit a c
 
 The governing context can require an earlier start for a slice in any tier.
 
-If an unknown could invalidate the plan, consider a time-limited investigation slice in the applicable tier. Its result is a decision, a contract or a measured fact.
+If an unknown could invalidate the plan, consider a [time-limited investigation](#investigations) in the applicable tier. Its result is a decision, a contract or a measured fact.
 
 The user decides the default priority and binding constraints.
 
@@ -94,12 +94,45 @@ The user decides the default priority and binding constraints.
 
 Follow [Z1](ZAFIR-PROFILE.md#z1--priority-and-dependencies).
 
+## Investigations
+
+Use this procedure for `kind = investigation`. Deliver only documentation and evidence. You may run existing commands and tests.
+
+If you need to change code, tests, migrations or build inputs, stop that part of the work. Revise the plan with the user. Assign the change to an implementation slice before making it.
+
+### Prepare the investigation
+
+At Step 4, record the question, time limit, expected result and completion criteria in the numbered slice spec. Apply the usual lane, dependency and envelope rules.
+
+At Steps 5.1–5.3, check scope, sources, obligations and impact. Keep the preparation and review requirements for the selected lane.
+
+At Step 5.4, refine the completion criteria instead of writing acceptance scenarios. For each criterion, identify the source, method, tests and commands that can verify the answer. This replaces the feasibility design. No software seam is required. Obtain user approval for the Markdown spec. Record Phase 1 as usual.
+
+### Establish the result
+
+After admission, use the approved method as the Step 5.5 plan. Run the investigation within the time limit. Record the result, evidence and limitations in the spec. Link to the authoritative record when one exists.
+
+| Result | Evidence required for completion |
+|---|---|
+| Decision | Record the selected option, rationale, decision maker and required approval. A recommendation awaiting approval remains open. |
+| Contract | Document inputs, outputs, errors and constraints. Check the needs of the parties and obtain the required approvals. Return to Step 3.1 for new interfaces or changes to public contracts between modules or contexts. |
+| Measured fact | Record the revision, environment, inputs, command, unit, value and limits on reproduction. If the question asks for a measurement, a value outside the target can still answer it. |
+
+If time expires before you have an answer, record the findings and the remaining gaps. Record any blocker and the next action. Obtain a decision to extend, revise or abandon the work. Apply the [terminal state rules](STATUS-REGISTER.md#terminal-states) for an approved `won't-do` decision. Reassess dependencies before resuming affected work.
+
+### Verify and close
+
+At Step 5.6, check each criterion against the evidence. Run the [required checks](STANDING-RULES.md#verification-requirements) and record actual test results. Document validation alone cannot establish the answer.
+
+At Step 5.7, check that the evidence supports the conclusion and that the work stayed within scope. Apply the usual review, integration and Phase 3 rules, including the [merge queue sequence](IMPLEMENTATION.md#56-verify) when applicable.
+
+Keep the investigation open if required evidence is missing. Apply [Z3](ZAFIR-PROFILE.md#z3--completion-requirements) before releasing dependents. If the result invalidates a planning assumption, revise the affected plan before continuing.
+
 ## Lane, size and splitting
 
 At Step 4, apply [Slice classification](CLASSIFICATION.md#slice-classification). Record the lane in the slice spec.
 
-- In a `lite` project, use Lite for every slice, including the first slice of a dependency chain.
-- In a `full` project, apply the Transversal and Local criteria.
+Trace the impact in both directions. Use the same lane criteria for both project profiles.
 
 If the project defines a size ceiling, record it in the slice spec. Do not invent a ceiling. If the slice exceeds the project threshold, record the justification in the spec.
 
