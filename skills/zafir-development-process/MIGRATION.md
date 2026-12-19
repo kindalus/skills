@@ -23,6 +23,16 @@ For new work, keep [Phase 1](SPEC-LAYOUT.md#phase-1--preparation) separate from 
 
 For a valid earlier Lite commit that combined Phase 1 with the first Phase 2 commit, preserve its `Phase: 2` trailer and use its parent as `base`. Check the approval, register and commit contents under the original rules. Do not split the commit, repeat the approval or rewrite history. If the evidence is incomplete, follow the [resume procedure](SKILL.md#04-determine-the-resume-point).
 
+## Process revision 2026-12-19.2
+
+Apply this second revision of 2026-12-19 to new work. Keep the original process version for slices that have started Step 5.5. No register migration is required.
+
+- [Trace the impact](CLASSIFICATION.md#trace-the-impact) on consumers and dependencies. Select the lane by impact and risk in both project profiles.
+- Reuse verified approvals for unchanged content. In lite projects, check when the [architecture commit can include the default design deferral](PLANNING.md#default-deferral-in-the-architecture-commit).
+- Publish Phase 1 before execution. Preserve [earlier combined commits](#earlier-combined-commits).
+- Record each decision once. Check the [decision notes](STATUS-REGISTER.md#decision-notes) when you resume work.
+- Reuse integration evidence at closure only when all [verification conditions](STANDING-RULES.md#verification-at-feature-closure) hold.
+
 ## Process revision 2026-12-19
 
 Keep the process version of each slice that has started Step 5.5. Apply this revision to new work.
