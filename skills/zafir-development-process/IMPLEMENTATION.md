@@ -1,213 +1,270 @@
 # Implementation — Steps 5–6
 
-Procedure under [SKILL.md](SKILL.md), using its [Terms](SKILL.md#terms). Steps 5.1–5.4 are in [PREPARATION.md](PREPARATION.md). Register transitions follow [STATUS-REGISTER.md](STATUS-REGISTER.md#how-the-process-writes-the-register). [CONCURRENCY.md](CONCURRENCY.md) governs admission when more than one slice is in execution, and every integration.
+Follow [SKILL.md](SKILL.md). Use [Terms](TERMS.md#terms) for process vocabulary and [Status register](STATUS-REGISTER.md#how-the-process-writes-the-register) for state changes.
 
 ## Step 5 — Implement a slice
 
-**Entry:**
+Follow [Preparation](PREPARATION.md) for Steps 5.1–5.4. Refine the spec only while `specifiable.value` is `true`.
 
-- Refinement (5.1–5.4) runs only while the row is `specifiable`.
-- Productive work (5.5) requires `implementable` on the authoritative register and a passed freshness check ([Just-in-time and freshness](PREPARATION.md#just-in-time-and-freshness)).
-- Scenarios within a slice run sequentially.
-- Phase-2 commits go on the slice branch, which starts at `base` ([Own branch, always](SKILL.md#standing-rules)).
+Before Step 5.5, confirm that:
+
+- The user approved the applicable slice spec.
+- The authoritative register shows `implementable.value` as `true`.
+- The [freshness check](PREPARATION.md#just-in-time-and-freshness) passed.
+- The integrator confirmed the applicable [admission requirements](CONCURRENCY.md#admission).
+
+Start the slice branch at `base`. Create Phase 2 commits on that branch. Process scenarios sequentially within each slice.
+
+Follow the [commit sequence](SPEC-LAYOUT.md#commit-sequence) and include the required [commit trailers](STANDING-RULES.md#commit-identification). Apply [Lite exceptions](SPEC-LAYOUT.md#lite-project-exceptions) only when their conditions hold.
 
 ### 5.5 Plan, write the slice's tests, then implement one test at a time
 
-5.5 has three stages, run in this order. Each stage ends on its `verify:` check.
+Complete the three stages of Step 5.5 in order. Verify each stage before continuing.
 
 #### Stage 1 — Plan
 
-Write the implementation plan from the delivery package. When the implementer prepared the slice, write it from the spec instead. The plan lists:
+Use the delivery package when required. Otherwise, use the approved slice spec.
 
-- the tasks;
-- the scenarios and tests of each task;
-- the write scope;
-- the order: by dependency, then by risk.
+Record the implementation plan in the slice spec. List the tasks, scenarios and tests for each task, and the permitted changes. Order tasks by dependency, then by risk.
 
-The plan goes in the slice spec and is committed with the first phase-2 commit. It is the resume point inside stage 3 ([Reading the register](STATUS-REGISTER.md#reading-the-register)).
+**Check.** Each test corresponds to a scenario. Each scenario belongs to a task.
 
-verify: every test maps to a scenario, and every scenario to a task.
+Include the plan in the first Phase 2 commit. Use the plan to [resume Stage 3 of Step 5.5](STATUS-REGISTER.md#reading-the-register).
 
 #### Stage 2 — Write all the slice's tests (the RED)
 
-1. **Contract skeleton**, only when the seams are new types or signatures.
-   - Write the declarations the spec names.
-   - Every behaviour body fails closed: an explicit not-implemented error, with no effects. A body never returns a successful placeholder.
-   - Adapt consumers under M1 so the tree compiles.
+The first Phase 2 commit can contain the skeleton, test plumbing or tests. Also include the plan and the required register updates, including `base`, `evidence.commits` and `nextAction`. The technical limits below permit mandatory documentation and register updates. In later Phase 2 commits, include the register only when it changes.
 
-   **Commit (phase 2, skeleton).**
-2. **Test plumbing**, only when fixture mechanics keep the tests from their target operation.
-   - Make one bounded commit holding only that plumbing. Examples: in-memory seeding; observation and snapshot/restore of test state; hooks that load the *given* facts; a test-only bridge that reaches existing bodies while a new constructor still fails closed.
-   - Target rules stay fail-closed.
-   - A bridge or arrangement that bypasses a constructor is removed by the task that implements that constructor. That task adds a test that fails while the bypass survives.
+**1. Contract skeleton**
 
-   **Commit (phase 2, plumbing).**
-3. **The battery:** write the tests of every scenario of the slice at their seams. Run the whole set once and keep the **RED log**, classifying each test:
-   - **causal red**: it fails for its own reason (its assertion, a missing behaviour). This is the target state.
-   - **wrong red**: it fails to compile, or fails for another reason. Fix the test and re-run.
-   - **non-causal**: the plumbing still cannot bring it to its target. It stays in the battery and never counts as its own RED. It gets an omission mutant at its green step.
-   - **already green**: record it. Its fact gets an omission mutant at its green step.
+Create a skeleton only for new types or signatures at the approved seams. Declare the interfaces specified in the slice spec.
 
-   verify: no wrong red remains, and every test appears in the RED log with its class.
-   **Commit (phase 2, tests):** the whole battery and its RED log, alone.
+Make each unimplemented operation report an explicit not-implemented error without side effects. Never return a successful result from the skeleton.
+
+Adapt eligible tests, fakes and stubs under [M1](#mechanical-amendment-classes) so the code compiles. M1 does not authorise production changes.
+
+Commit the skeleton separately in Phase 2.
+
+**2. Test plumbing**
+
+Add test plumbing only if the fixtures prevent tests from reaching the target operation. Keep the target behaviour fail-closed.
+
+Examples include in-memory data setup, test state snapshots and restoration, and hooks that load the initial facts. A test-only bridge can reach existing code while a new constructor still fails closed.
+
+Commit only the required test plumbing in one Phase 2 commit. The task that implements the constructor must remove any bypass and add a test that fails if the bypass remains.
+
+**3. Test battery**
+
+Reuse existing dependencies. For unavailable dependencies, write the complete [contract test suites](SLICE-DISCIPLINE.md#contracts-and-placeholders) first. Write tests at the approved seams for every planned scenario.
+
+Run the complete test battery. Record each result in the RED log.
+
+| Result | Meaning | Action |
+|---|---|---|
+| Causal red | The assertion fails because the required behaviour is missing. | Keep the result as the initial proof. |
+| Wrong red | The test cannot compile or fails for an unrelated reason. | Identify and correct the cause. Run the test again. |
+| Non-causal | The test setup still cannot reach the target operation. | Keep the test. Obtain causal proof at the applicable green step. |
+| Already green | The test passes before implementation. | Record the result. Obtain causal proof at the applicable green step. |
+
+**Check.** The log classifies every test. No wrong red remains. Where an impact map applies, use the results to confirm the map.
+
+Commit the test battery and RED log together in Phase 2. Exclude production behaviour from this commit.
 
 #### Stage 3 — Turn the tests green one at a time
 
-Take the red tests in the plan's order, one test (or one small cohesive group) at a time:
+Follow the plan. Work on one failing test or a small group of related failing tests at a time.
 
-1. Make the smallest correct change that turns it green.
-2. verify: it is green and every earlier green test still is. A test that turned green without new code gets an omission mutant.
-3. **Commit (phase 2, green step):** the production code that turned those tests green. One commit may instead hold a group of steps forming one logical change.
+1. For an unavailable dependency, first implement the simplest placeholder that passes the contract suite.
+2. Make the smallest correct change that makes the selected tests pass.
+3. Verify that the selected tests and all previously passing tests pass.
+4. Complete the causal proof for each fact covered by this change.
+5. Commit the production changes as a Phase 2 green step, subject to the Lite exception below. Combine related green steps only when they form one logical change.
 
-A purely mechanical change (M1: a rename, an argument propagated to consumers) may be done in one batch.
+Connect related impact map points in batches. You may also group mechanical M1 changes. Check each change against the class limits.
 
-**Refactor**, once every test of the slice is green and before 5.6 and the review: apply the `ponytail` skill to the slice's diff. Behaviour stays as it is, and every test stays green.
+**Causal proof**
 
-verify: every test is green after the refactor.
-**Commit (phase 2, refactor):** the refactor alone. When `ponytail` changes nothing, record that in the plan instead.
+A causal failure followed by a pass proves the tested fact. Do not repeat that proof with an omission mutant.
 
-Rules that hold across the three stages:
+If a fact lacks its own causal failure, use one omission mutant:
 
-- **One causal proof per fact.**
-  - The slice RED (causal) followed by the test's green is the proof. Add no mutant for that fact.
-  - A fact without its own causal RED gets one omission mutant: show a causal RED, then restore and reach GREEN. Such a fact was already green in the RED, turned green without new code, or was done in a batch.
-  - Guards, pins and structural proofs keep their mutants.
-  - Map points are wired in batches. The RED confirms the impact map.
-- **Dependencies:** reuse existing implementations. For an unavailable one, the contract suite, the contract and the simplest passing placeholder come first ([Contracts and placeholders](SLICE-DISCIPLINE.md#contracts-and-placeholders)). They are the first tests and the first green step.
-- **Derived scenarios:** an in-scope edge, invariant or regression risk found while implementing:
-  - is added to the spec, marked derived;
-  - gets its test (RED, then green);
-  - is committed with its step.
+1. Temporarily omit the behaviour that the test must detect.
+2. Verify that the test fails for the expected reason.
+3. Restore the behaviour and verify that the test passes.
 
-  A discovery that changes expected behaviour or scope stops the loop for a user decision. Never redefine scope through a test.
-- **Spec gaps:** a point outside the impact map is a spec gap. Record its type (incomplete closure, impossible scenario, hidden effect) and its cost. For a handed-off slice, also record the delivery-package item that failed.
-- **Design and sources:**
-  - Behaviour sits behind the seams in architecture and design. An architecture change returns to 3.1.
-  - Resolve domain terms with the user and record them in `CONTEXT.md`.
-  - Implement the adopted style ([What adoption means in Step 5](ARCHITECTURE-GUIDELINE.md#what-adoption-means-in-step-5) for DDD).
-  - Read lockfiles and installed versions. Ground framework code in its official documentation, and flag unverified facts.
-  - UI follows the project's existing components and screens.
-- **Execution grants:** when an execution system grants permissions, one grant covers a whole batch of facts: edit, focused runs, proofs, restore, final GREEN and report. Ask for one grant per batch, never one per step.
+Apply this rule to non-causal tests, tests that passed initially and facts implemented together without individual causal failures. Include tests that passed without a separate code change. Retain the required mutants for guards, pins and structural checks.
 
-**Example** — scenarios S1 issue an invoice, S2 reject an invoice without lines, S3 a rejected invoice writes no audit record; the seam `IssueInvoice` is new:
+**Refactoring**
+
+After all slice tests pass, apply the `ponytail` skill to the slice diff. Complete this work before Steps 5.6 and 5.7.
+
+Preserve behaviour. Run the slice tests again. If the code changed, commit the refactoring separately in Phase 2. Otherwise, record the result in the plan. Do not create an empty commit.
+
+**Check.** Each original and derived scenario has a passing test. All slice tests still pass. The refactoring commit or the recorded no-change result exists.
+
+#### Rules for all three stages of Step 5.5
+
+- **Derived scenarios.** For a new edge case, invariant or regression risk within scope, add the scenario to the spec. Mark it as derived. Write its test, demonstrate failure, then make it pass. Commit the scenario and test with that step.
+- **Scope.** If a discovery changes expected behaviour or scope, stop the affected work for a user decision. Never change scope through a test.
+- **Specification gaps.** If a required impact map missed an affected point, record the gap and its cost. Classify the gap as incomplete coverage, an impossible scenario or a hidden effect. If a delivery package was required, identify the failed item.
+- **Design.** Implement behaviour behind the approved seams. For an [architecture change](SPEC-LAYOUT.md#architecture-changes), return to Step 3.1. Apply the adopted style. For DDD, follow [What adoption means in Step 5](ARCHITECTURE-GUIDELINE.md#what-adoption-means-in-step-5).
+- **Vocabulary.** Resolve unclear domain terms with the user. Record them in `CONTEXT.md` before implementing the affected behaviour.
+- **Sources.** Check lockfiles and installed versions. Use official framework documentation for those versions. Identify any facts you could not verify. Follow existing user interface components and screens.
+- **Permissions.** If the execution system requires a grant, request one per batch of facts. Include edits, focused tests, proofs, restoration, the final passing run and the report.
+
+#### Example — Issue an invoice
+
+The new seam is `IssueInvoice`. Limit changes to the invoicing module, its tests and mandatory records.
+
+| Scenario | Expected result |
+|---|---|
+| S1 | Issue an invoice with valid lines. |
+| S2 | Reject an invoice without lines with `NoLines`. |
+| S3 | Do not write an audit record for a rejected invoice. |
+
+The plan assigns S2 to task T1. Task T2 covers issuing, persistence and auditing for S1 and S3.
 
 ```text
-plan      T1 reject without lines (S2), then T2 issue, persist and audit (S1, S3); write scope: invoicing module and its tests
-commit 1  skeleton: IssueInvoice declared; body returns NotImplemented, no effects
-commit 2  tests S1-S3, run once; RED log:
-            S1 causal red: expected an issued invoice, got NotImplemented
-            S2 causal red: expected NoLines, got NotImplemented
-            S3 already green: nothing writes audit yet -> needs an omission mutant at T2
-commit 3  T1 reject an invoice without lines before any write: S2 green; S1 red; S3 green
-commit 4  T2 issue, persist and audit: S1-S3 green
-            S3 mutant: drop the early return -> S3 red -> restore -> S3 green
-commit 5  refactor with ponytail: S1-S3 still green
-gate      whole gate (5.6), review (5.7), phase 3
-trailers  commits 1-5: "Slice: invoicing-03" and "Phase: 2"
+Phase 2   Commit 1   Declare IssueInvoice. Report NotImplemented without side effects.
+                     Include the plan and register updates.
+          Commit 2   Run S1, S2 and S3. Commit the tests and RED log.
+                     S1 and S2 fail because the behaviour is missing.
+                     S3 already passes because no operation writes an audit record.
+          Commit 3   T1 rejects empty invoices. S2 and S3 pass. S1 fails.
+          Task T2    Issue, save and record valid invoices. All tests pass.
+                     Before committing, omit the early return for rejected invoices.
+                     Confirm S3 fails. Restore the return. Confirm all tests pass.
+          Commit 4   Commit the restored T2 implementation.
+          Commit 5   Verify that all tests pass after refactoring. Commit the refactoring.
+Trailers             Slice: invoicing-03
+                     Phase: 2
+Next                 Step 5.6, Step 5.7 and Phase 3 in the normal sequence.
 ```
-
-**Done when:** every original and derived scenario has a passing test, and the refactor is committed or recorded as empty.
 
 ### Scope changes
 
-- **Within the envelope** (its paths, or its declared areas): proceed. Record new paths and report them.
-- **Inside a [mechanical amendment class](#mechanical-amendment-classes):** apply the edit without a new 5.4.
-- **A new area:** the responsible reviews it before the edit.
-  - If it brings behaviour, a contract, a scenario or compliance, it is a 5.4 amendment.
-  - Otherwise, record it and report it.
-- **A discovered dependency** on another slice in execution pauses this slice ([Admission](CONCURRENCY.md#admission)).
+Check the effect of each proposed change before you check its path.
+
+- Refer product, scope and compliance decisions to the user. Apply [Step 5.4](PREPARATION.md#54-agree-the-seams-then-define-the-acceptance-scenarios) when the approved scope, behaviour, success conditions or approved scenarios change.
+- If a dependency emerges between slices in execution, pause the later slice. Reassess [admission](CONCURRENCY.md#admission). Continue independent work.
+- Within the approved scope, proceed on planned paths and direct files in declared [areas](REGISTER-OPTIONS.md#areas). An area excludes subdirectories. Record and report new paths.
+- Outside the envelope, apply a [pre-authorised class](#mechanical-amendment-classes) only if it covers the entire edit.
+- Otherwise, the Slice Lead reviews the new area before any edit. If it introduces behaviour, a contract, a scenario or a compliance requirement, amend the spec through Step 5.4. In other cases, record and report the change.
 
 ### Mechanical amendment classes
 
-These classes pre-authorise edits outside the envelope, without a new 5.4:
+These classes permit specific changes outside the envelope without repeating Step 5.4.
 
-- **M1 — consumer propagation:** a test, fake or stub that fails only because an approved signature or constructor changed. The edit may only:
-  - pass the new argument or dependency (a fixed fixture or the existing real source);
-  - add the import;
-  - add the parameter to the fake, forwarded or ignored.
+**M1 — Consumer propagation**
 
-  Assertions stay unchanged.
-- **M2 — pinned value:** a guard pinning a hash, regex, text or count of approved bytes. Only the pinned value changes, to the approved bytes. Everything else stays byte-identical, and the guard still fails on the same regression.
-- **M3 — migration renumbering**, by the integrator, where migration versions come from file names. A migration that no shared database has applied takes the next free version. Only references to its number change. A number used before integration is provisional; the integrator renumbers it under M3.
-- **Spec and project classes:** the classes listed in the slice's delivery package, or in a project decision it cites. Each applies exactly as written, with the slice's concrete perimeter (callers, paths, symbols, fixtures, proofs).
+Use M1 only when an approved signature or constructor change causes a test, fake or stub to fail. Keep assertions unchanged. The only permitted edits are:
 
-Conditions for every class:
+- Pass the new argument or dependency from a fixed fixture or the existing real source.
+- Add the required import.
+- Add the parameter to the fake. Forward or ignore it as applicable.
 
-- A path that fits a class entirely is edited without waiting for the responsible. Any other path is reviewed by the responsible first.
-- A reviewer who did not write the diff confirms the class in writing.
-- A dated note in the spec and in the register names the class, the paths and the change. The project's envelope record may hold the note instead of the register.
-- The change is reported.
+**M2 — Pinned value**
 
-Beyond M3's renaming and number references, M1–M3 never cover:
+Update only the pinned hash, regular expression, text or count for an approved change. Derive the value from the approved bytes. Keep all other bytes identical. Verify that the guard still detects the same regression. Follow [Test integrity](STANDING-RULES.md#test-integrity).
 
-- production code or migrations;
-- specs or register semantics;
-- removed, skipped or weakened assertions, or new tests;
-- another slice's semantics.
+**M3 — Migration renumbering**
 
-In doubt, the edit is a 5.4 amendment.
+Only the integrator can apply M3. Use it when file names determine migration versions and no shared database has applied the migration.
+
+Treat the number as provisional until integration. Assign the next free version. Change only the file name and references to that number.
+
+**Additional classes**
+
+Apply only classes listed in the delivery package or in a project decision it cites. Respect the stated limits on callers, paths, symbols, fixtures and proofs.
+
+**Conditions for every class**
+
+1. If the entire edit to a path fits the class, the authorised role can proceed without waiting for the Slice Lead. Otherwise, obtain the Slice Lead's review first. In doubt, use Step 5.4.
+2. Obtain written confirmation from a reviewer who did not write the changes. Self-review does not replace this confirmation.
+3. Record the class, paths, changes and confirmation in a dated note in the spec and register. The project's envelope record may hold the note in place of the register.
+4. Report the change.
+
+Except for the file name and number references permitted by M3, classes M1–M3 never authorise:
+
+- Production code or migration changes.
+- Changes to the meaning of a spec or register entry.
+- New tests or removed, skipped or weakened assertions.
+- Changes to another slice's behaviour.
 
 ### 5.6 Verify
 
-Run the **whole gate** ([Green means the whole gate](SKILL.md#green-means-the-whole-gate)). One passing test is not the gate. Under a merge queue ([CONCURRENCY](CONCURRENCY.md) *Merge queue*), 5.7 comes first and this gate runs in the queue, on the slice merged with the current integration branch.
+Use the applicable sequence for Steps 5.6 and 5.7.
 
-**Done when:** every applicable check passes. Record `verification passed`, `evidence.tests`, and `evidence.browser` when the browser check ran. No commit: the evidence goes with phase 3.
+| Procedure | Order |
+|---|---|
+| Normal | Verify, review, complete Phase 3, then integrate. |
+| Merge queue | Review first. Verify the combined tree under the queue lease. Integrate, then complete Phase 3. |
+
+Run the [whole gate](STANDING-RULES.md#verification-requirements). For the merge queue, verify the slice merged with the current integration branch. Follow the [integration queue](CONCURRENCY.md#integration-queue) for each integration.
+
+Only after all applicable checks pass, set `verification.state` to `passed`. Record commands in `evidence.tests`. Include `evidence.browser` when a browser check ran.
+
+Include the evidence in Phase 3. Do not create a separate Step 5.6 commit.
 
 ### 5.7 Review before done
 
-Review `git diff <base>` against the spec and the Four Principles. The diff starts at the row's `base` and covers committed and uncommitted changes.
+Check [reviewer eligibility](ROLES.md#roles) before review. Apply the [independence requirements](STANDING-RULES.md#independent-review).
 
-- Local, transversal and R-lane slices are reviewed by someone who did not write the diff ([independent reviewer](SKILL.md#roles)).
-- Trivial, lite and bug-fix work may be self-reviewed.
+| Work | Review |
+|---|---|
+| Local slices, Transversal slices and refactors | Independent |
+| All concurrent execution, including Lite | Independent |
+| Sequential Lite slices, bug fixes and trivial changes | Self-review permitted |
 
-Check **all**:
+An independent implementation reviewer must neither write nor direct the changes. Self-review does not replace required independent integration reviews.
 
-- Every changed line traces to slice scope or a mandatory artefact. Exclusions hold. There is no out-of-scope refactoring.
-- Every original, derived and context scenario has a passing test, and every test maps to a scenario. Derived scenarios changed neither scope nor behaviour without a recorded decision.
-- No guard or test was weakened. Amendments stayed within their classes.
-- The adopted style holds (the review checks in [What adoption means in Step 5](ARCHITECTURE-GUIDELINE.md#what-adoption-means-in-step-5)).
-- [Slice discipline](SLICE-DISCIPLINE.md) holds: no existing implementation is wrapped; every placeholder is registered; no security placeholder sits in a deployable build without its permitted decision.
-- Every contract suite passes against every implementation. Replaced placeholders are deleted.
-- Every added migration ran up and down on a disposable database. An irreversible migration instead has its alternative documented and, where possible, rehearsed.
+Review the changes against the approved spec and the [Four Agent Operating Principles](PRINCIPLES.md#four-agent-operating-principles). Use the row's `base` for `git diff <base>`. Include committed and uncommitted changes. Check new untracked files separately because this command omits them.
 
-**Task reviews** are optional, by project decision. They are short reviews of each task during 5.5: its tests in the RED, then green with its own code. They catch defects early and never replace this review.
+Verify each item:
 
-Fix the findings. A fix touching code, tests, migrations or build inputs re-runs the whole gate ([When it runs](SKILL.md#green-means-the-whole-gate)).
+1. Every changed line serves the approved scope or a mandatory document. Exclusions hold. No refactoring exceeds the approved scope.
+2. Each original, derived and governing-context scenario has a passing test. Each slice test maps to a scenario. Confirm approval for any change to scope or expected behaviour.
+3. No test or guard was weakened. Each amendment satisfies its authorisation and class conditions.
+4. The implementation follows the adopted architecture style. Apply the [DDD checks](ARCHITECTURE-GUIDELINE.md#what-adoption-means-in-step-5) when applicable.
+5. [Slice discipline](SLICE-DISCIPLINE.md) holds. The slice reuses existing implementations through their original interfaces. Each placeholder is registered. Verify the authorisation and test-data restrictions for security placeholders.
+6. Each contract suite passes against every implementation. Each replaced placeholder has been deleted.
+7. Each new reversible migration ran in both directions on a disposable database. For an irreversible migration, document the alternative and rehearse it where possible.
 
-**Done when:** every item holds. Record `evidence.reviews`.
+If the project requests task reviews, review each task's failing tests and then its passing tests with the implementation. These reviews during Step 5.5 do not replace Step 5.7.
 
-**Commit (phase 3):** review fixes, the final spec and the register (`implementation done`, dependents recomputed), on the slice branch. The commit stays provisional until the integration commit ([Integration queue](CONCURRENCY.md#integration-queue)).
+Correct findings. If a correction affects code, tests, migrations or build inputs, verify the changed tree with the whole gate. In a merge queue, complete corrections before the queued gate.
+
+When all review checks pass, record [review evidence](ROLES.md#review-evidence) in `evidence.reviews`. Record the reviewer and date. For an agent reviewer, also record the model name.
+
+#### Phase 3 and integration
+
+- **Normal sequence.** Commit the review corrections, final spec, verification and review evidence, and register updates on the slice branch. Record provisional `done` and recompute readiness. Follow the integration procedure.
+- **Merge queue.** After successful integration, complete Phase 3 on the integration branch with documentation and evidence only. Run the applicable document validators. Do not mark the authoritative row `done` before Phase 3 is complete.
+- **Lite exception.** Combine Phase 3 with the last green step only if refactoring changed nothing and Phase 3 precedes integration. Complete verification and review on the uncommitted final tree. Follow the [combined commit rules](SPEC-LAYOUT.md#combine-phase-3-with-the-last-green-step). This combination is unavailable in a merge queue.
+
+For `done`, set both readiness values to `false`, give each a reason and set `nextAction` to `"None"`. Recompute dependent readiness after the authoritative update. Release dependents only after the [completion requirements](STANDING-RULES.md#integration-and-completion) hold.
 
 ## Step 6 — Close the feature
 
-**Entry:**
+Before closure, confirm that every slice and investigation of this feature is authoritatively `done` or `won't-do`. Each branch must be integrated or have a recorded decision on its disposition.
 
-- Every slice of the feature is authoritatively `done` or `won't-do`.
-- All its branches are integrated, or disposed of by recorded decision.
+The integrator performs closure separately from integrations. Other features can remain in progress.
 
-The integrator writes the closure, serialized with integrations. Closure does not wait for other features.
+1. **Placeholders.** Run the [active placeholder query](STATUS-REGISTER.md#reading-the-register) for this feature. Each introduced placeholder needs a completed replacement or a recorded retention decision. An active placeholder blocks closure. Apply [Z4 and Z5](ZAFIR-PROFILE.md#rules-z1z7). A deployable build with a security placeholder requires explicit recorded user approval and test data only.
+2. **Verification.** Run the whole gate. Include the contract suites for all remaining implementations. Resolve any failures before closure.
+3. **Specifications.** Add an implemented status line at the top of `brainstorm.md` and of `design.md` if it exists. Preserve their contents. Generate or update [HTML presentations](SPEC-LAYOUT.md#html-presentations) only on explicit request. Preserve earlier versions.
+4. **Knowledge.** Record durable outcomes in the project wiki when available. Otherwise, use the designated decision document. Check that `CONTEXT.md` matches the code.
+5. **Register.** Record `verification.state` as `passed` and `implementation.state` as `done`. Apply the [terminal state rules](STATUS-REGISTER.md#terminal-states). Record integration commit IDs in `evidence.commits` and closing gate commands in `evidence.tests`. For abandoned work, preserve the decision or successor. Never invent a revision. Check [I8 and I9](REGISTER-SCHEMA.md#invariants).
+6. **Metrics.** Use the [integration records](CONCURRENCY.md#batches) or Git history. Summarise the results in the `feature closed` note. Do not create another register.
 
-1. **Placeholders:** run the active-placeholder query ([Reading the register](STATUS-REGISTER.md#reading-the-register)).
-   - Each active placeholder is replaced, or kept by recorded decision.
-   - A decision keeping a security placeholder covers deployable builds, within the hard constraints.
-   - An undecided placeholder blocks closure.
-2. **Gate:** the whole gate is green, including contract suites against every remaining implementation.
-3. **Specs:** add implemented status lines at the top of the brainstorm and the design, without rewriting them. Regenerate changed decks.
-4. **Knowledge:** write durable outcomes to the wiki. `CONTEXT.md` matches the code's vocabulary.
-5. **Register:** the feature row gets, under invariants 8–9 ([Invariants](REGISTER-SCHEMA.md#invariants)):
-   - `verification passed`, `implementation done`, `nextAction` "None";
-   - `evidence.commits` = the integration SHAs of its slices;
-   - `evidence.tests` = the closing gate's commands;
-   - a closing note.
-6. **Metrics:** derive them from Git, without a new register. Use the [metrics per integration](CONCURRENCY.md#batches), or the commits themselves:
-   - admission-to-integration time per slice (from admission into execution to its integration commit);
-   - amendments and spec gaps by type;
-   - stops;
-   - integration conflicts and time in queue;
-   - the share of docs-only commits.
+Include these metrics:
 
-   Summarise them in the closing note. Review them periodically with the user, including the concurrency cap.
+- Time from admission to integration for each integrated slice.
+- Amendments and specification gaps by type.
+- Stops.
+- Integration conflicts and queue time.
+- Proportion of commits that changed only documentation.
 
-**Done when:** all six hold.
+Review the metrics and the concurrency limit periodically with the user.
 
-**Commit:** one closing commit with status lines, regenerated decks, register, wiki and vocabulary updates.
+After all six checks pass, create one closing commit. Include the status lines, register, applicable wiki and vocabulary updates, and any requested presentation changes.

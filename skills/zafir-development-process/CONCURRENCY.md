@@ -1,146 +1,189 @@
 # Concurrency and integration
 
-Procedure under [SKILL.md](SKILL.md), using its [Terms](SKILL.md#terms). Read it when more than one slice is in execution, and at every integration. Every slice, bug fix and R-lane change reaches the integration branch through the integration queue ([Own branch, always](SKILL.md#standing-rules)).
+Follow [SKILL.md](SKILL.md) and use the definitions in [Terms](TERMS.md#terms).
 
-This file replaces the former file-disjoint *Parallel exception*. Overlapping files are allowed: safety comes from the integration queue, not from file reservations.
+Read this procedure before concurrent execution and before every integration. Use the integration queue for slices, bug fixes, trivial changes and refactors. Each change has its own [work branch](STANDING-RULES.md#branch-management).
+
+This procedure replaces the former *Parallel exception*. Two slices may change the same file if the admission rules and project restrictions permit it.
 
 ## Prerequisites
 
-Execution is sequential by default. Concurrency is a project decision recorded once, not a per-slice ceremony. Record it as an `architecture.md` Decisions entry, in the project's decisions location, or as a dated register note.
+Execute slices sequentially by default.
 
-Concurrency requires all three:
+The user can authorise concurrent execution for the project or a specific slice. Record the decision once in the `Decisions` section of `architecture.md`, the project's decision records or a dated register note.
 
-1. a whole gate ([Green means the whole gate](SKILL.md#green-means-the-whole-gate)) that runs reliably on the combined tree (the integration branch merged with the candidate slice or batch);
-2. independent review, by someone who did not write the diff ([independent reviewer](SKILL.md#roles));
-3. one named integrator and one authoritative integration branch.
+Do not ask again when a recorded decision covers the slice. Permission does not require concurrent execution.
 
-Without all three, run one slice at a time.
+Before concurrent execution, confirm all four conditions:
 
-A project that recorded a stricter policy (for example, file-disjoint envelopes) keeps it under [precedence rule 1](SKILL.md#precedence-and-exceptions). Every rule below still applies to it.
+1. The [whole gate](STANDING-RULES.md#verification-requirements) runs reliably on the combined tree.
+2. An [independent reviewer](ROLES.md#roles) is available.
+3. The project has one designated integrator.
+4. The project has one authoritative integration branch.
+
+If any condition is missing, run one slice at a time. Every slice in concurrent execution requires independent implementation review, including Lite slices.
+
+Keep stricter project restrictions, such as a requirement for separate files. Apply them together with this procedure. Follow [Precedence and exceptions](PRECEDENCE.md#precedence-and-exceptions).
 
 ## Cap
 
-- By default, at most **3 slices** are in execution. A transversal slice counts as two.
-- A project may set another cap locally ([precedence](SKILL.md#precedence-and-exceptions) rule 1 or 5).
-- Real capacity (hosts, disk, gate time) may lower dispatch below the cap.
-- Review the cap with the metrics of [Step 6](IMPLEMENTATION.md#step-6--close-the-feature).
+The default execution limit is three capacity units.
+
+| Lane | Units per slice |
+|---|---:|
+| Lite | 1 |
+| Local | 1 |
+| Transversal | 2 |
+
+Count the candidate and all slices in execution. Do not exceed the configured limit.
+
+For example, one Transversal slice and one Local slice use all three default units. Two Transversal slices require at least four units and must satisfy the [admission rules](#admission).
+
+The project may specify another limit. Reduce concurrent work when hosts, disk space or gate time restrict capacity. Review the limit with the [Step 6 metrics](IMPLEMENTATION.md#step-6--close-the-feature).
 
 ## Admission
 
-A slice enters execution only when all hold:
+The integrator makes one admission decision at a time.
 
-- Its preparation is complete: 5.4 is approved.
-- The **authoritative** register shows it `implementable`.
-- Every dependency is authoritatively `done`: integrated, not merely `done` on a worker's copy.
-- The admission freshness check passed ([Just-in-time and freshness](PREPARATION.md#just-in-time-and-freshness)).
-- The cap allows it.
-- The serial rules below hold against every slice in execution.
+For sequential execution, select the next unfinished slice of the feature. For concurrent execution, prefer the agreed table order among eligible slices. Priority alone does not create a dependency. Apply [Z1](ZAFIR-PROFILE.md#z1--priority-and-dependencies).
 
-**Serial only for:**
+Before admitting a slice, verify all applicable conditions:
 
-1. **Behaviour dependencies:** one slice consumes another's behaviour, contract, decision or discovery, directly or transitively. Learning is a dependency.
-2. **Two transversal slices**, unless they are partitioned by domain with no shared function.
-3. **The same function, rule, guard or migration** changed by two slices, unless their impact maps prove they do not touch it.
+- The user approved the current spec in Step 5.4.
+- The authoritative register shows `implementable.value` as `true`.
+- Every actual dependency is `done` in the authoritative register. A worker's provisional result does not satisfy this condition.
+- The [freshness check](PREPARATION.md#just-in-time-and-freshness) passed.
+- The configured limit and available resources permit admission.
+- For concurrent execution, confirm the prerequisites, user authorisation and `parallelAllowed: true` under [Z6](#register-fields). Apply the declared mappings for compatibility profiles.
 
-Envelopes (`plannedFiles`, and the optional `areas`) are forecasts, not reservations. Their overlap alone never blocks admission.
+Compare the candidate with each slice in execution. Apply these restrictions:
 
-- Prefer the decided table order.
-- The integrator serializes admission decisions, so two checks cannot race.
-- A dependency discovered during execution pauses the later slice, and admission is recomputed. Unrelated slices continue.
+| Condition | Action |
+|---|---|
+| One slice needs another's behaviour, contract, decision or investigation result, directly or indirectly. | Wait for the dependency to be authoritatively `done`. |
+| Both slices are Transversal. | Run them sequentially unless capacity suffices, their domains are separate and they share no function. |
+| Both slices would change the same function, rule, guard or migration. | Run them sequentially. If the overlap is only apparent, use the impact maps to establish which elements each slice changes. |
 
-Each slice runs on its own branch and worktree, with isolated mutable test resources (databases, ports, caches, fixtures, run directories). Workers, worktrees and admission events live in the external execution system. They add no register state and no commit.
+Overlapping file paths alone do not block admission. Separate paths alone do not establish independence.
+
+If a dependency emerges during execution, pause the later slice. Reassess its admission. Continue independent work.
+
+Use a separate branch and worktree for each slice. Isolate mutable test resources, including databases, ports, caches, fixtures and run directories.
+
+Track workers, worktrees and admission events in the execution system. Do not add register states or create commits for these events.
 
 ## Integration queue
 
-One integrator runs one integration at a time, in order of readiness. An integration takes a single slice (the steps below) or a [batch](#batches). A younger slice overtakes an older one only through a declared dependency.
+The integrator handles one integration at a time. Process candidates in order of readiness. A later candidate may pass an earlier one only because of a declared dependency.
 
-1. **Freeze** the candidate head. Its own `git diff <base>` review (5.7) is complete.
-2. **Update by merge:** merge the current integration branch into the slice branch. Use merge only, never rebase, squash or cherry-pick: phase commits, their SHAs and `base` remain evidence.
-3. **Record each conflict resolution** (file, side kept, why) in the merge commit message.
-4. **Re-run** the focused tests of the areas in conflict or changed by the update. Then run the **whole gate on the combined tree**.
-5. **Review the update delta**: what the merge changed relative to the reviewed head. An independent reviewer does it, in addition to the review of the slice diff.
-6. **Stop** when the update changes approved behaviour or touches another slice's rule, compliance proof or guard. The responsible decides; the user decides product, scope or compliance.
-7. **Integrate** with `git merge --no-ff`, carrying the reconciled register and the integration evidence. Do it only if the integration branch has not moved since step 2; otherwise repeat from step 2.
+Use the applicable route below. For a short path, use its required review and commits. Slice phase requirements apply to slices.
 
-**Commit (integration):** the `--no-ff` merge at step 7, with trailers `Slice: <id>` and `Phase: integration`.
+### Individual integration
 
-- Only now is the slice's `done` authoritative.
-- Release its dependents at once. Never hold them for slices outside this integration.
-- On failure, the integration branch stays unchanged, the slice branch is preserved, and the blocker is reported.
+1. **Freeze the candidate.** Identify the reviewed commit. For a slice, confirm that [Step 5.7](IMPLEMENTATION.md#57-review-before-done) covered the changes from `base`.
+2. **Update the work branch.** Merge the current integration branch into it. Preserve original commits, their identifiers and `base`. Do not rebase, squash or cherry-pick. Reconcile [shared records](#registers-and-shared-records).
+3. **Record conflict resolutions.** In the merge commit message, identify each file, the changes retained and the reason.
+4. **Verify the combined tree.** Run focused tests for conflicts and areas changed by the update. Run the whole gate unless the applicable route permits reuse of evidence.
+5. **Review the update.** Compare the merged result with the reviewed candidate. A reviewer who neither made nor directed the integration changes checks the differences. This review supplements the original review.
+6. **Resolve conflicts within the approved scope.** Stop if a resolution changes approved behaviour or affects another slice's rule, compliance proof or guard. Refer technical decisions within scope to the Slice Lead. Refer product, scope and compliance decisions to the user. Obtain the required decision before continuing. Verify and review any resulting changes.
+7. **Integrate.** Confirm that the integration branch still points to the revision used in step 2. If it moved, repeat from step 2. Otherwise, use `git merge --no-ff`. Include the reconciled register and integration evidence.
 
-**Sequential shortcut:** it applies when the integration branch has not moved since the slice branch started (no other work in execution).
+For each slice integration, include the trailers `Slice: <id>` and `Phase: integration`. Preserve the original failing-test commits in Git history. Publish only the verified result.
 
-- Steps 2–5 are empty.
-- Step 7 is a plain `git merge --no-ff`.
-- The last whole gate on the frozen head ([When it runs](SKILL.md#green-means-the-whole-gate)) is the combined-tree evidence.
+If integration fails, leave the integration branch unchanged. Preserve the work branch and report the blocker.
 
-**Merge queue.** When one exclusive lease serialises whole gates, it is the default for slices developed in parallel, and it replaces the slice's separate integration gate:
+### Sequential shortcut
 
-1. The slice finishes its tasks and its review (5.7 before 5.6), then asks for the gate.
-2. When the lease is free, the integrator merges the current integration branch into the slice branch (queue steps 2–3). A code conflict returns the slice to its team without the lease; registers and shared records still merge by `id`.
-3. A clean merge gets the whole gate (5.6) on that exact commit, under the lease. Meanwhile an independent reviewer looks at the files both sides changed (queue step 5).
-4. Green integrates at once (queue step 7): nothing else entered under the lease, so the gated tree is the combined tree. Red returns the result.
-5. Phase 3 follows on top of the integration branch and integrates as documentation (cheap validators).
+Use this shortcut only if no other work is in execution and the integration branch has not moved since the work branch started.
 
-**Routing a ready slice.** Outside the merge queue, a slice merges the current integration branch before its own whole gate. When it is ready (phase 3 committed), compute its merge with the current integration branch without a worktree (`git merge-tree --write-tree`) and compare the result with the tree of its last green whole gate:
+Skip steps 2–5. Use the passing whole gate on the frozen candidate as combined-tree evidence. Confirm the integration branch is still unchanged before `git merge --no-ff`. If it moved, use the normal update procedure.
 
-| Combined tree | Route | Gate |
-| --- | --- | --- |
-| identical | integrate now, alone | none: cite the slice's green whole gate |
-| differs only in documentation | integrate now, alone | cheap validators |
-| differs in code, merges cleanly | join the next [batch](#batches) with every element ready then | one whole gate for the batch |
-| conflicts | back to the slice branch: queue steps 2–5, then its own whole gate again | as its new route |
+### Merge queue
 
-"Documentation" is the project's documentation tree; tests, migrations, scripts, build files and fixtures are code.
+When one exclusive lease serialises whole gates, use the merge queue by default for concurrent slices. The lease allows only one candidate to run the gate and integrate at a time.
+
+1. Complete the slice tasks and Step 5.7. Request the gate. Do not run a separate integration gate.
+2. When the lease is available, merge the current integration branch into the slice branch. Follow individual integration steps 2–3. For a code conflict, release the lease and return the slice to its team. Always reconcile shared records by ID.
+3. For a clean merge, run Step 5.6 on that exact commit under the lease. In parallel, an independent reviewer checks the update, including files changed on both sides.
+4. Integrate immediately after the gate and review pass and all required decisions are resolved. Apply individual integration steps 6–7. If verification or review fails, do not integrate. Release the lease and return the findings.
+5. After integration, complete Phase 3 on the integration branch. Include only documentation and evidence. Run the applicable document validators. If Phase 3 is incomplete, keep dependent work on hold.
+
+Do not combine Phase 3 with the last green step in this route.
+
+### Routing a ready slice outside the merge queue
+
+Merge the current integration branch into the slice branch before its own whole gate. After Phase 3, use `git merge-tree --write-tree` to compute the proposed merge without a worktree.
+
+Compare the result with the tree covered by the last passing whole gate. Apply [verification evidence rules](STANDING-RULES.md#reuse-of-verification-evidence).
+
+| Result | Action | Verification |
+|---|---|---|
+| Identical trees | Integrate individually. | Cite the passing whole gate. |
+| Only eligible documentation differs | Integrate individually. | Run the applicable document validators. |
+| Code differs and the merge is clean | Join the next [batch](#batches) with the other ready candidates. | Run one whole gate for the batch. |
+| The merge has conflicts | Return to the slice branch. Apply individual integration steps 2–5. | Run the slice's whole gate again and reassess the route. |
+
+Classify changes by their effect. Tests, migrations, scripts, build files and fixtures count as code. Treat generated files that affect execution, testing or compilation as code, even in the documentation directory.
+
+Reusing gate evidence does not waive the applicable review or the final branch check.
 
 ### Batches
 
-A batch is the normal way to integrate several ready elements: slices with phase 3 committed, bug fixes, R-lane work. It saves gates, never checks.
+Use a batch to integrate several ready changes together. Eligible candidates include slices with Phase 3 complete, bug fixes and refactors.
 
-1. **Batch branch:** cut it from the current integration branch. Each element arrives frozen and reviewed (queue step 1). Elements are not updated separately.
-2. **One merge per element:** `git merge --no-ff` with its trailers (`Slice: <id>` and `Phase: integration` for slices). Registers and shared records merge by `id`, element by element ([Registers and shared records](#registers-and-shared-records)).
-3. **Record each conflict resolution** in its merge commit (queue step 3).
-4. **Review resolutions before the gate.** This is the batch's update-delta review (queue step 5).
-   - The reviewer is someone who did not make the merge.
-   - They review the exact delta of every code conflict resolution, or hand edit, beyond the merged sides.
-   - They also get the list of files changed by two or more elements, even without conflict, for a short look at semantic conflicts.
-5. **Stop** under queue step 6.
-6. **One whole gate on the combined tree**, after the focused tests of the conflicting areas.
-7. **Integrate**, if the integration branch has not moved since batch step 1:
-   - fast-forward it to the batch branch, or `git merge --no-ff` the batch branch if the project prefers;
-   - if it moved, merge the integration branch into the batch branch and repeat from step 4 for what changed.
+1. Create a batch branch from the current integration branch. Freeze and review each candidate. Do not update the candidates separately.
+2. Merge each candidate into the batch branch with `git merge --no-ff`. Include the applicable trailers. Reconcile register rows and shared records by ID after each merge.
+3. Record each conflict resolution in the corresponding merge commit.
+4. Before the gate, obtain an independent review of the resolutions. The reviewer checks each conflict resolution and manual edit against the merged inputs. Provide the list of files changed by multiple candidates. Check for conflicting behaviour even when Git reports no conflict.
+5. Apply the stop conditions and decision rules in individual integration step 6.
+6. Run focused tests for the conflicting areas. Run one whole gate on the combined tree.
+7. Prepare a documentation-only closure commit with register states, notes, evidence and metrics. Include one `Slice:` trailer per slice and `Phase: integration`. Run the applicable document validators. If the integration branch moved, merge it into the batch branch and repeat from step 4 for the changes. Otherwise, publish the verified batch and its closure together by fast-forward or `git merge --no-ff`, according to project policy.
+8. If the batch fails, leave the integration branch unchanged. Identify the failing candidate. Return it to its branch with the finding. Create a new batch branch without that candidate and repeat. If you cannot isolate the cause, integrate candidates individually.
 
-   A documentation-only closure commit (register states, notes, evidence) is published with the batch. It runs cheap validators instead of a new gate ([When it runs](SKILL.md#green-means-the-whole-gate)). Each element's dependents are released when the batch lands.
-8. **Failure:** diagnose. Cut a new batch branch without the culprit and repeat. The culprit returns to its branch with the finding. If no culprit can be isolated, integrate the elements one at a time.
+**Metrics per integration**
 
-**Commit (integration):** each element's merge at step 2, and the closure commit at step 7 (one `Slice:` trailer per slice, `Phase: integration`). On failure, the integration branch stays unchanged.
+Record these metrics for each candidate in the integration commit or the batch closure commit:
 
-**Metrics per integration:** the integration commit states these per element; for a batch, its closure commit does:
+- Time from admission to integration.
+- Conflicts and time spent resolving them.
+- Number of whole-gate runs.
+- Amendments and specification gaps.
 
-- admission-to-integration time (from admission into execution to integration);
-- conflicts, and the time to resolve them;
-- whole-gate runs;
-- amendments and spec gaps.
+You may review the metrics at any integration. Aggregate them from Git at Step 6.
 
-Step 6 aggregates them from Git. They may be reviewed at any integration, not only at closure.
+### Completion and dependent work
+
+After individual integration or batch publication, check [Z3](ZAFIR-PROFILE.md#z3--completion-requirements) for each slice. In a merge queue, wait for Phase 3.
+
+Verify integration, all required checks, reviews and phase commits. Confirm that the authoritative register contains the required evidence. Accept only the [permitted commit combinations](SPEC-LAYOUT.md#lite-project-exceptions).
+
+Recompute readiness and release eligible dependents as soon as the authoritative register confirms completion. Do not wait for unrelated work.
 
 ## Registers and shared records
 
-- Merge the register **by `id`**, by script ([Tool discipline](SKILL.md#tool-discipline)), never as a whole file:
-  - apply the candidate's row changes and new notes onto the authoritative register;
-  - keep the authoritative scheduling fields (`dependsOn`, `parallelAllowed`, envelope);
-  - recompute readiness.
+Only the integrator updates the authoritative register. Coordinate these updates with integrations, including separate [Phase 1 commits](PREPARATION.md#54-agree-the-seams-then-define-the-acceptance-scenarios), plan revisions and feature closure.
 
-  Resolve the register semantically even when Git reports no conflict.
-- Other id-keyed shared records (matrices, assessments, indexes) merge by `id` too.
-- Regenerate generated files on the combined tree; never merge them by hand.
-- Only the integrator writes the authoritative register, serialized with integrations. This includes phase-1 commits ([5.4](PREPARATION.md#54-agree-the-seams-then-define-the-acceptance-scenarios)), plan revisions and feature closure.
-- A plan revision pauses only the slices whose plan artefacts change.
-- Feature closure needs the feature's own slices integrated, not every worker idle.
+Follow the [safe update procedure](STATUS-REGISTER.md#safe-update-procedure-for-a-skill) even when Git reports no conflict.
+
+1. Start with the authoritative register. Use a script to apply the candidate's changes by `id`. Never replace the entire register with a worker's copy.
+2. Prepare complete rows. Preserve unrelated fields, row order and authoritative scheduling fields, including `dependsOn`, `parallelAllowed`, `plannedFiles` and any declared `areas`.
+3. Add new notes separately. Preserve previous notes and avoid duplicates.
+4. Recompute readiness for changed items and their direct and indirect dependents. Validate the result before publication.
+
+Merge other ID-based records, including matrices, assessments and indexes, by ID. Regenerate generated files on the combined tree. Never merge them manually.
+
+For [Z8](REGISTER-OPTIONS.md#partitioned-storage-z8), update the source files. Generate and validate the aggregate register.
+
+Pause only slices whose planning documents change during a plan revision. For [feature closure](IMPLEMENTATION.md#step-6--close-the-feature), check that feature's own slices, investigations and branches. Other features may remain in progress.
 
 ## Register fields
 
-- `parallelAllowed: true` records permission: per slice, or through the project's concurrency decision cited in the Step 4 note.
-- `plannedFiles` and the optional `areas` ([Zafir extension fields](REGISTER-SCHEMA.md#zafir-extension-fields)) form the envelope forecast.
-- Within a declared area, work proceeds, and the integrator records and reports new paths.
-- A new area follows [Scope changes](IMPLEMENTATION.md#scope-changes).
+Apply [Z6](ZAFIR-PROFILE.md#z6--concurrent-execution) to slices and investigations.
+
+1. Set `parallelAllowed` to `false` by default. If paths are unknown, use `plannedFiles: []` and keep permission false.
+2. When paths are known, record unique, normalised repository-relative file paths without glob patterns.
+3. Set `parallelAllowed` to `true` only when the list is non-empty and the recorded user authorisation covers the work item. Cite the applicable project decision in the Step 4 note.
+
+The envelope combines `plannedFiles` and optional [areas](REGISTER-OPTIONS.md#areas). Use repository-relative directory paths ending in `/` without glob patterns. An area covers only direct files in the specified directory. It does not replace `plannedFiles` or extend the approved scope.
+
+Within a declared area, proceed with approved work. The integrator records and reports each new path. For a new area, follow [Scope changes](IMPLEMENTATION.md#scope-changes).

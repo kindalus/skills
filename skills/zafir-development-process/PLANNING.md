@@ -1,112 +1,168 @@
 # Planning — Steps 1–4
 
-Procedure under [SKILL.md](SKILL.md); its vocabulary is in [Terms](SKILL.md#terms). Artefact paths and contents follow [SPEC-LAYOUT.md](SPEC-LAYOUT.md). Register writes follow [STATUS-REGISTER.md](STATUS-REGISTER.md). Once a project's provisional profile is lite, switch to [Lite project](SHORT-PATHS.md#lite-project) immediately.
+Start at [Step 0](SKILL.md#step-0--apply-this-skill). Use [Terms](TERMS.md#terms) for the process vocabulary.
+
+Follow these rules throughout planning:
+
+- Use [SPEC-LAYOUT.md](SPEC-LAYOUT.md) for document paths and contents. Follow [STATUS-REGISTER.md](STATUS-REGISTER.md) for register updates.
+- Apply [Lite project](SHORT-PATHS.md#lite-project) as soon as the user selects `lite`, including a provisional selection.
+- For each [specification approval](SPEC-LAYOUT.md#specification-approval), identify the Markdown file by path and version.
+- Generate or update [HTML presentations](SPEC-LAYOUT.md#html-presentations) only on explicit user request. Provide both paths. The user approves the Markdown.
+- Include applicable wiki changes in each commit. If the project has no wiki, record decisions in their designated documents. Do not create a wiki automatically.
 
 ## Step 1 — Governing context check
 
-**Entry:** before brainstorming any non-trivial project, feature or extension, brown-field work included.
+**Entry**
 
-**Actions:**
+Perform this check before brainstorming a new project, feature or extension. Include work on existing projects.
 
-1. Consult the wiki and the repository ([Governing context](SKILL.md#governing-context)).
-2. Carry the relevant references into the brainstorm.
-3. Ask the user whether other context or sources exist.
-4. Request missing files, or ask for them to be placed in `docs/wiki/raw/` where that convention exists.
+**Procedure**
 
-**Done when:** the inputs are listed, together with what is still missing. No commit.
+1. Check the repository and the relevant wiki pages, if available. Follow [Governing context](GOVERNING-CONTEXT.md#governing-context).
+2. Ask the user whether other sources or constraints apply.
+3. List the applicable sources and the references to include in `brainstorm.md`.
+4. Identify missing sources and the decisions or work that depend on them.
+5. Ask the user for the missing files or their location. If the project uses `docs/wiki/raw/`, the user can add the files there.
+
+If a required source is missing, stop the affected work. Continue independent work when permitted. Follow [Missing information](GOVERNING-CONTEXT.md#missing-information).
+
+**Exit**
+
+The list identifies the available inputs and any missing information. Do not create a commit in Step 1.
 
 ## Step 2 — Brainstorm
 
-**Entry:** Step 1 is done. The brainstorm is mandatory for new projects and non-trivial features. A raw feature request enters here, not at slicing.
+**Entry**
 
-**Actions:** interview the user in iterations.
+Complete Step 1 first. Brainstorm each new project and each non-trivial feature. Do not plan slices directly from a request.
 
-1. **Diverge:** restate the idea. Ask who it serves, what success looks like and what is excluded. Offer alternatives the user missed.
-2. **Converge:** cluster the answers. Stress-test the leading direction against cost, value and assumptions, and challenge weak or overcomplicated ideas. Elicit the objective, constraints, principles, non-goals and boundaries.
-3. **Persist before continuing:**
-   - At the first iteration, create `brainstorm.md` and the feature row, and the register if it does not exist yet.
-   - After every answer, synthesis, pivot or decision, update the file before asking the next question.
-   - The file, not the chat, holds the conclusions. Stop if the file cannot be written.
+**Procedure**
 
-`brainstorm.md` holds:
+1. For an existing project, inspect the repository instructions, specifications, code and documentation. Record the existing architecture and compatibility constraints.
+2. At the first iteration, create the register from the template if necessary. Create the feature row and `brainstorm.md` if they do not already exist.
+3. For a `lite` project, use the project brainstorm. Add a section for each later addition involving create, read, update or delete operations unless the user requests a separate feature.
+4. Restate the idea. Ask who benefits, how to measure success and what to exclude. Suggest alternatives.
+5. Group the answers. Compare the preferred approach with its expected cost, value and assumptions. Challenge unnecessary complexity.
+6. Record each answer, synthesis, change of direction and decision before asking the next question. If you cannot update the document, stop the interview.
+7. Repeat the interview until the requirements are clear.
 
-- the objective and the user value;
-- constraints, principles, non-goals and boundaries;
-- alignment with governing context, with wiki links;
-- decisions, open questions, blockers and an iteration log.
+Keep the conclusions in `brainstorm.md`. Include the objective, user value, constraints, principles, non-goals and scope boundaries. Record the applicable requirements, source references, wiki links, decisions, open questions, blockers and iteration history.
 
-In brown-field work, inspect the repository's instructions, specs, code and docs, and capture the existing architecture and compatibility constraints.
+**Project profile**
 
-**Profile:** as soon as the interview permits, propose `full` or `lite` ([Profile and architecture style](SPEC-LAYOUT.md#profile-and-architecture-style)) and explain why. Record the answer as provisional; 3.1 confirms or changes it. Brown-field work that already has an `architecture.md` uses its profile.
+For a new project, recommend `full` or `lite` as soon as you have enough information. Explain why. Record the user's provisional choice. Confirm it at Step 3.1.
 
-**Approval / done:** the user approves `brainstorm.md` by path (and the deck path when a deck was generated). It becomes the spec of record.
+For an existing project, retain its approved profile. If the profile is missing, follow [Existing projects](SPEC-LAYOUT.md#existing-projects).
 
-**Commit:** on approval — the brainstorm, the optional deck, the register and the wiki pages.
+**Approval and exit**
+
+Resolve the feature's [governing context assessment](ZAFIR-PROFILE.md#governing-context-assessment) before approval. Record the supporting references.
+
+Obtain user approval for `brainstorm.md`. For a later Lite addition, obtain approval for the updated section before planning its slices. The approved Markdown defines the feature requirements.
+
+**Commit**
+
+On approval, update the feature row. Commit the brainstorm, the register, any requested presentation and the applicable wiki pages.
 
 ## Step 3 — Design and architecture
 
-**Entry:** an approved brainstorm. Project architecture comes first, feature design second ([Architecture vs feature design](SPEC-LAYOUT.md#architecture-vs-feature-design)).
+**Entry**
+
+Start with the approved brainstorm. Define the [project architecture before the feature design](SPEC-LAYOUT.md#architecture-vs-feature-design). Never defer the architecture.
 
 ### 3.1 Project architecture (`docs/specs/architecture.md`)
 
-**Green-field:** the first feature creates `architecture.md`.
+**New project**
 
-- Ask about technical, organisational, performance and regulatory constraints, principles and binding technology choices.
-- Confirm the profile.
-- Offer [ARCHITECTURE-GUIDELINE](ARCHITECTURE-GUIDELINE.md) once, saying why it fits or does not.
-- Record the profile and style headers. Record an adopted style as a Decisions entry.
-- Let a small module map grow feature by feature.
+Create `architecture.md` for the first feature. Ask about technical, organisational, performance and regulatory constraints. Identify principles and binding technology choices. Ask the user to confirm or change the provisional profile.
 
-**Brown-field:** ask whether to revisit the architecture.
+**Existing project**
 
-- If yes, iterate as for green-field.
-- If no, accept the code as the baseline. When no spec exists, write a minimal record of the observed stack, modules, seams and constraints, labelled **observed baseline, not decided**. Include the observed profile and style (`none` when none is evident) for the user to confirm.
+Ask whether the user wants to review the architecture.
 
-**In both cases:**
+- If yes, follow the new project questions. Create or update the architecture document. Preserve previous decisions.
+- If no, use the existing code as the baseline. Preserve the approved architecture.
+- If the user retains the existing architecture and no document exists, record the observed stack, modules, seams and constraints. Label the record `observed baseline, not decided`. Ask the user to confirm the proposed profile and observed style. If no style is evident, recommend `none`.
 
-- Place seams at deep modules: substantial behaviour behind small interfaces.
-- Challenge fuzzy domain terms, and record the ones you keep in `CONTEXT.md`.
-- Record, once and before slicing, the **cross-cutting conventions** the feature's slices will share.
+**Both cases**
 
-**Approval / done:** `architecture.md` holds at least the profile, stack and constraints, approved by path. Every change to it is approved; architecture is never deferred.
+1. Follow the [architecture recommendation](ARCHITECTURE-GUIDELINE.md). Present it once per project unless the user has selected a style, selected `none` or retained the existing architecture. Explain why it fits or does not fit.
+2. Record the profile and architecture style in the document header. Record an adopted style in `Decisions`.
+3. Record the technology stack and constraints. In `full` projects, maintain a small module map as features are added. Lite projects do not require this map.
+4. Place seams at modules that expose substantial behaviour through small interfaces.
+5. Resolve unclear domain terms with the user. Record the agreed terms in `CONTEXT.md`.
+6. Define shared [cross-cutting conventions](SPEC-LAYOUT.md#cross-cutting-conventions) once, before planning slices.
 
-**Commit:** on approval — the architecture, the optional deck, the feature's `architecture` state, `CONTEXT.md` (and `CONTEXT-MAP.md` when the style uses it) and the wiki deliberation pages.
+For an [architecture change](SPEC-LAYOUT.md#architecture-changes), apply [Z2](ZAFIR-PROFILE.md#z2--pending-architecture-changes). Record the change in `Decisions`. If another feature already has a pending change, record the reason for waiting and wait for its resolution.
+
+**Approval and exit**
+
+Obtain user approval for the initial architecture and every change to it. Reuse a verified approval for unchanged content. Confirm that the architecture is consistent with the approved brainstorm.
+
+**Commit**
+
+On approval, update the feature's architecture state. Commit the architecture, register, applicable wiki pages, `CONTEXT.md` and any requested presentation. Include `CONTEXT-MAP.md` when the selected style uses it.
 
 ### 3.2 Feature design (`docs/specs/<feature-slug>/design.md`)
 
-- Describe the modules and seams the feature touches or creates, how it fits, and its deviations.
-- Reference the architecture instead of restating it.
-- An architecture change returns to 3.1 first.
-- Iterate until aligned, or until the user explicitly defers design. Record a deferral in the brainstorm and in the feature row.
+| Profile | When to defer the design |
+|---|---|
+| `full` | Only when the user explicitly requests or approves deferral. |
+| `lite` | Defer by default. |
 
-**Approval / done:** `design.md` is approved by path, or deferred. Lite projects defer by default.
+If you defer the design, record the deferral in `brainstorm.md`. Set `design.state` to `deferred` in the feature row. Record the decision date.
 
-**Commit:** on approval or deferral — the design, the optional deck, the feature's `design` state, the brainstorm when it records a deferral, and the wiki pages.
+Otherwise, prepare `design.md`:
+
+1. Identify the modules and seams the feature uses, changes or creates.
+2. Describe how the feature fits the architecture. Reference `architecture.md` without repeating its contents.
+3. If the design requires an architecture change, return to Step 3.1. After approval, update the design references.
+4. Explain each approved deviation and its reason.
+5. Revise the design until the user approves it or the applicable deferral rule takes effect.
+
+**Exit and commit**
+
+On approval, set `design.state` to `approved`. On approval or deferral, commit the register and applicable wiki changes. Include the design and any requested presentation when available. Include the updated brainstorm for a deferral.
 
 ## Step 4 — Plan: cut into slices
 
-**Entry — all three gates:**
+**Entry**
 
-1. an approved brainstorm;
-2. an architecture with profile, stack and constraints, consistent with the brainstorm, and approved if it changed;
-3. a design that is approved or deferred.
+Check all three conditions. If a condition fails, return to the indicated step.
 
-A missing gate returns to its step. Slices derive from approved specs only, never from raw requests or chat.
+| Required result | Return to |
+|---|---|
+| The user approved the brainstorm. | Step 2 |
+| The approved architecture includes the profile, stack and constraints. It is consistent with the brainstorm. | Step 3.1 |
+| The user approved the design or the deferral is recorded. | Step 3.2 |
 
-**Actions** (read [SLICE-DISCIPLINE.md](SLICE-DISCIPLINE.md) first):
+**Procedure**
 
-1. Write each numbered mini-spec under `docs/specs/<feature-slug>/slices/` with the contents in [Slice spec contents](SPEC-LAYOUT.md#slice-spec-contents), including its lane and envelope forecast.
-2. For a chain of dependent slices, name the owner of each shared field and path now.
-3. Recommend an order with reasons; the user decides. One register note records the recommendation, the reasons, the decision and the lanes.
-4. Register every slice in the decided order ([How the process writes the register](STATUS-REGISTER.md#how-the-process-writes-the-register)):
-   - record real dependencies only, with no artificial predecessor or join edges ([Z1](REGISTER-SCHEMA.md#rules-z1z7));
-   - set `parallelAllowed` from the project's concurrency decision ([Prerequisites](CONCURRENCY.md#prerequisites)), which is asked once per project, never per slice.
+Read [Slice discipline](SLICE-DISCIPLINE.md). Derive slices only from approved specifications.
 
-**Done when:** every mini-spec exists, the order is decided, and every slice has a validated row.
+1. Create a numbered specification for each slice in `docs/specs/<feature-slug>/slices/`. Use the [initial specification](SPEC-LAYOUT.md#step-4--initial-specification) requirements. Include the lane and the envelope forecast.
+2. For a dependency chain, identify the owner of each shared field and path.
+3. Recommend an order and explain the reasons. The user decides the priority and binding constraints.
+4. Check the [project concurrency decision](CONCURRENCY.md#prerequisites). Ask once per project. Do not repeat the question for each slice.
+5. In one register note, record the recommendation, reasons, user decision, lanes and applicable project authorisation.
+6. [Register each slice and investigation](STATUS-REGISTER.md#how-the-process-writes-the-register) in the agreed order. Validate each row.
 
-**Commit:** when the plan is agreed — the slice specs, the register and the planning wiki pages.
+Apply [Z1 and Z6](ZAFIR-PROFILE.md#rules-z1z7) separately.
 
-- A later plan revision uses this marker for the changed plan artefacts only.
-- When slices run on branches, the integrator writes that revision.
+| Field or decision | Rule |
+|---|---|
+| Table order | Show the agreed priority. |
+| `dependsOn` | Record actual dependencies and binding constraints. Do not add artificial predecessor or join dependencies. |
+| `plannedFiles` | List expected paths. Use `[]` if the paths are unknown. |
+| `parallelAllowed` | Keep it false unless the user authorised concurrent execution and the paths satisfy Z6. |
+| Admission | The integrator checks [admission](CONCURRENCY.md#admission) before execution. Permission alone does not authorise a start. |
 
-Next: [PREPARATION.md](PREPARATION.md) (5.1–5.4), or the applicable short path.
+**Exit and commit**
+
+Confirm that every initial specification exists, the user agreed to the order and every row passed validation.
+
+When the user agrees to the plan, commit the slice specifications, register and planning wiki changes.
+
+For a later revision, use the same commit procedure. Include only changed planning documents and register updates. When slices run on branches, the integrator commits the revision.
+
+Continue with [Preparation](PREPARATION.md) or the applicable [short path](SHORT-PATHS.md).

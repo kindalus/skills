@@ -1,16 +1,27 @@
 #!/usr/bin/env python3
-"""Validate a Zafir status register (schema 3.x) against REGISTER-SCHEMA.md.
+"""Check a Zafir version 3 register against REGISTER-SCHEMA.md.
 
-Usage: validate_register.py [REGISTER]   (default: docs/specs/STATUS.json)
+Run python3 validate_register.py [REGISTER] [--current]
+The default path is docs/specs/STATUS.json. The script only reads the register.
 
-Checks the invariants and Zafir rules a file can show. What needs Git history or
-a recorded decision is listed as not checked. Exit codes: 0 conforms, 1 errors,
-2 not a v3 register (check a compatibility profile by reading, MIGRATION.md).
-Standard library only.
+Use --current after you confirm that the current Zafir rules apply.
+By default, additional profile checks produce warnings. Existing errors
+remain errors. Invalid JSON and malformed versions are always errors.
+Neither mode migrates data or verifies a custom compatibility profile.
+
+Exit codes
+    0  Automatic checks found no errors. Review warnings and finish the
+       remaining checks before you confirm conformance.
+    1  The script could not read the register or found a validation error.
+    2  Invalid arguments or a register outside version 3. See MIGRATION.md.
+
+For a compatibility profile, check the declared mappings separately.
+For Z8, regenerate the aggregate before you run this script.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import sys
@@ -43,18 +54,25 @@ DEFAULT_ENUMS = {
 TERMINAL = {"done", "won't-do"}
 GLOB_CHARS = set("*?[]{}")
 NOT_CHECKED = [
-    "I5 qualifiers encode no extra state (read them)",
-    "I16 register committed atomically with its change (Git history)",
-    "Z1 table order and edge removals (approved plan revisions)",
-    "Z3 and Z7 phase and integration commits by trailer, combined-tree evidence (Git history)",
-    "Z4 and Z6 recorded user decisions (notes, architecture.md)",
+    "Manual review (I5, I6, I9–I12, Z1, Z4, Z6): check the meaning of qualifiers, "
+    "reasons, evidence and decisions. Verify approvals, dependencies and execution order.",
+    "Git history (I16, Z3 and Z7 when applicable): verify register updates, phase commits, "
+    "integration commits and combined-tree evidence.",
+    "Z8 when applicable: compare the source partitions with the regenerated aggregate. "
+    "Check the write procedure separately.",
+    "Project rules: check custom fields, equivalent names and compatibility mappings.",
 ]
 
 
 class Report:
-    def __init__(self) -> None:
+    def __init__(self, current: bool = False) -> None:
+        self.current = current
         self.errors: list[str] = []
         self.warnings: list[str] = []
+
+    def profile(self, rule: str, where: str, message: str) -> None:
+        emit = self.error if self.current else self.warn
+        emit(rule, where, message)
 
     def error(self, rule: str, where: str, message: str) -> None:
         self.errors.append(f"ERROR {rule} {where}: {message}")
@@ -65,7 +83,8 @@ class Report:
 
 def state(row: dict, field: str) -> str | None:
     value = row.get(field)
-    return value.get("state") if isinstance(value, dict) else None
+    result = as_dict(value).get("state")
+    return result if isinstance(result, str) else None
 
 
 def text(value: object) -> str:
@@ -87,6 +106,8 @@ def declared_enums(columns: list) -> dict[str, list[str]]:
         if not isinstance(column, dict):
             continue
         name = column.get("name")
+        if not text(name):
+            continue
         if isinstance(column.get("enum"), list):
             enums[name] = column["enum"]
         schema = column.get("objectSchema")
@@ -143,6 +164,70 @@ def find_cycle(ids: set[str], deps: dict[str, list[str]]) -> list[str] | None:
     return None
 
 
+def check_document(register: dict, report: Report) -> dict:
+    for field in ("title", "summary"):
+        if not isinstance(register.get(field), str):
+            report.profile("contract", "document", f"Use a string for `{field}`.")
+    for index, rule in enumerate(as_list(register.get("rules"))):
+        for key in ("id", "text"):
+            if not text(as_dict(rule).get(key)):
+                report.profile("contract", f"rules[{index}]", f"Supply a non-empty `{key}`.")
+    schemas = {}
+    for group in ("columns", "noteColumns"):
+        fields = schemas[group] = {}
+        for index, descriptor in enumerate(as_list(register.get(group))):
+            where = f"{group}[{index}]"
+            column = as_dict(descriptor)
+            for key in ("name", "label", "description", "type"):
+                if not text(column.get(key)):
+                    report.profile("contract", where, f"Supply a non-empty string for `{key}`.")
+            if not isinstance(column.get("required"), bool):
+                report.profile("contract", where, "Use a boolean for `required`.")
+            name = column.get("name")
+            if not text(name):
+                continue
+            if name in fields:
+                report.profile("contract", where, f"Duplicate column `{name}`.")
+            fields[name] = column
+    return schemas
+
+
+def check_fields(entry: dict, fields: dict, where: str, report: Report) -> None:
+    for key, column in fields.items():
+        if column.get("required") is True and key not in entry:
+            report.profile("contract", where, f"Missing declared field `{key}`.")
+    for key, value in entry.items():
+        if key not in fields:
+            report.profile("contract", where, f"Declare `{key}` in the applicable column list.")
+            continue
+        kind = fields[key].get("type")
+        if kind == "date":
+            if not (key == "date" and where.startswith("notes[")) and not valid_date(value):
+                report.profile("I14", where, f"Use YYYY-MM-DD for `{key}`.")
+        elif kind == "array<string>":
+            if not isinstance(value, list) or any(not text(item) for item in value):
+                report.profile("contract", where, f"Use an array of non-empty strings for `{key}`.")
+        elif ((kind == "string" and not isinstance(value, str))
+              or (kind == "boolean" and not isinstance(value, bool))
+              or (kind == "object" and not isinstance(value, dict))):
+            report.profile("contract", where, f"Expected {kind} for `{key}`.")
+
+
+def check_evidence(row: dict, where: str, report: Report) -> None:
+    evidence = as_dict(row.get("evidence"))
+    for field in ("commits", "tests", "specs", "reviews", "browser"):
+        if field == "browser" and field not in evidence:
+            continue
+        entries = evidence.get(field)
+        if not isinstance(entries, list):
+            report.profile("contract", where, f"Supply an array for `evidence.{field}`.")
+            continue
+        for index, item in enumerate(entries):
+            structured = field in ("reviews", "browser") and isinstance(item, dict) and bool(item)
+            if not text(item) and not structured:
+                report.profile("I9", where, f"Check the reference in `evidence.{field}[{index}]`.")
+
+
 def check_row_shape(row: dict, where: str, enums: dict, report: Report) -> None:
     for field in ROW_REQUIRED:
         if field not in row:
@@ -160,6 +245,17 @@ def check_row_shape(row: dict, where: str, enums: dict, report: Report) -> None:
             report.error("contract", where, f"`{field}` is not a list")
     if isinstance(row.get("assessments"), dict) and "governingContext" not in row["assessments"]:
         report.error("zafir", where, "missing required assessment `governingContext`")
+
+    check_evidence(row, where, report)
+    context = as_dict(as_dict(row.get("assessments")).get("governingContext"))
+    if context.get("state") == "not-required":
+        report.profile("zafir", where, "The governingContext assessment is mandatory.")
+    elif state(row, "spec") == "approved" and context.get("state") != "resolved":
+        report.profile("zafir", where, "Resolve governingContext before specification approval.")
+    if context.get("state") == "resolved":
+        refs = as_list(context.get("references"))
+        if not refs or not all(text(ref) for ref in refs):
+            report.profile("zafir", where, "Supply governingContext.references for the resolved assessment.")
 
     # I4: states belong to the declared enums.
     for field in ("spec", "implementation", "verification", "design", "architecture"):
@@ -181,7 +277,7 @@ def check_row_shape(row: dict, where: str, enums: dict, report: Report) -> None:
         if not isinstance(values, list):
             continue
         if allowed is None:
-            report.warn("I13", where, f"no declared vocabulary for `{field}`")
+            report.profile("I13", where, f"no declared vocabulary for `{field}`")
             continue
         for value in values:
             if value not in allowed:
@@ -210,6 +306,10 @@ def check_readiness(row: dict, where: str, by_id: dict, report: Report) -> None:
 
     # I12: every negative readiness has a reason.
     for name, gate in (("specifiable", specifiable), ("implementable", implementable)):
+        if not isinstance(gate.get("value"), bool):
+            report.profile("contract", where, f"Use a boolean for `{name}.value`.")
+        if impl in TERMINAL and gate.get("value") is not False and not (impl == "done" and name == "implementable"):
+            report.profile("I7", where, f"Set `{name}.value` to false for {impl}.")
         if gate.get("value") is False and not text(gate.get("reason")):
             report.error("I12", where, f"`{name}` is false without a reason")
 
@@ -228,7 +328,7 @@ def check_readiness(row: dict, where: str, by_id: dict, report: Report) -> None:
         if impl != "not-started":
             report.error("I6", where, f"implementable but implementation is {impl!r}")
         if row.get("kind") == "feature":
-            report.error("zafir", where, "feature rows are never implementable (they close in Step 6)")
+            report.error("zafir", where, "feature rows are never implementable (close them in Step 6)")
 
     if impl == "done":
         evidence = as_dict(row.get("evidence"))
@@ -240,7 +340,12 @@ def check_readiness(row: dict, where: str, by_id: dict, report: Report) -> None:
             report.error("I9", where, "done without an immutable revision in `evidence.commits`")
         if not evidence.get("tests"):
             report.error("I9", where, "done without test evidence in `evidence.tests`")
-    if impl in TERMINAL and text(row.get("nextAction")) != "None":
+    action = row.get("nextAction")
+    if impl not in TERMINAL and text(action) in ("", "None"):
+        report.profile("contract", where, "Describe the next action in `nextAction`.")
+    if impl in TERMINAL and text(action) == "None" and action != "None":
+        report.profile("contract", where, "Set `nextAction` to the exact string 'None'.")
+    if impl in TERMINAL and text(action) != "None":
         report.error("contract", where, f"terminal item has nextAction {row.get('nextAction')!r}, expected 'None'")
 
 
@@ -248,37 +353,41 @@ def check_blockers(row: dict, where: str, noted: set[str], report: Report) -> No
     blocked = [f for f in ("spec", "implementation") if state(row, f) == "blocked"]
     blocked += [f"assessments.{n}" for n, a in as_dict(row.get("assessments")).items()
                 if isinstance(a, dict) and a.get("state") == "blocked"]
-    if blocked:
-        named = (
-            any(text(as_dict(row.get(f)).get("qualifier")) for f in ("spec", "implementation"))
-            or text(as_dict(row.get("implementable")).get("reason"))
-            or text(row.get("nextAction")) not in ("", "None")
-        )
-        if not named:
-            report.error("I10", where, f"{', '.join(blocked)} blocked without a concrete blocker")
-        # The process writes each blocker in the blocked field's own qualifier.
-        assessments = as_dict(row.get("assessments"))
-        unqualified = [
-            f for f in blocked
-            if not text(as_dict(assessments.get(f[12:]) if f.startswith("assessments.") else row.get(f)).get("qualifier"))
-        ]
-        if named and unqualified:
-            report.warn("I10", where, f"{', '.join(unqualified)} blocked without its own `qualifier`; "
-                        "record the blocker there (STATUS-REGISTER transitions)")
+    for field in blocked:
+        obj = (as_dict(row.get("assessments")).get(field.split(".", 1)[1])
+               if field.startswith("assessments.") else row.get(field))
+        if text(as_dict(obj).get("qualifier")):
+            continue
+        # Earlier rules permitted a separate explanation.
+        alternate = (any(text(as_dict(row.get(key)).get("qualifier")) for key in ("spec", "implementation"))
+                     or text(as_dict(row.get("implementable")).get("reason"))
+                     or text(row.get("nextAction")) not in ("", "None"))
+        emit = report.profile if alternate else report.error
+        emit("I10", where, f"Record the blocker in `{field}.qualifier`.")
     if state(row, "implementation") == "won't-do":
-        if not text(as_dict(row.get("implementation")).get("qualifier")) and row["id"] not in noted:
-            report.error("I11", where, "won't-do without a recorded decision or successor")
+        if not text(as_dict(row.get("implementation")).get("qualifier")):
+            if row["id"] not in noted:
+                report.error("I11", where, "Record the decision or successor for won't-do.")
+            else:
+                report.warn("I11", where, "Read the linked note. Verify the decision or successor and its date.")
 
 
 def check_zafir_row(row: dict, where: str, by_id: dict, report: Report) -> None:
     kind = row.get("kind")
+    if kind == "feature":
+        if as_dict(row.get("implementable")).get("reason") != "features close in Step 6":
+            report.profile("zafir", where, "Set implementable.reason to 'features close in Step 6'.")
+        if row.get("dependsOn"):
+            report.profile("zafir", where, "Use an empty `dependsOn` array for a feature.")
+        if "areas" in row:
+            report.profile("areas", where, "Remove `areas` from the feature.")
     if kind in ("slice", "investigation"):
         feature = row.get("feature")
         owner = by_id.get(feature) if isinstance(feature, str) else None
         if owner is None or owner.get("kind") != "feature":
             report.error("zafir", where, f"owning feature {feature!r} is not a feature row")
-        elif not re.fullmatch(re.escape(feature) + r"-\d+", row["id"]):
-            report.warn("zafir", where, f"id does not follow `{feature}-NN`")
+        elif not re.fullmatch(re.escape(feature) + r"-(?!0+$)[0-9]{2,}", row["id"]):
+            report.profile("zafir", where, f"id does not follow `{feature}-NN`")
         if feature in as_list(row.get("dependsOn")):
             report.error("zafir", where, "depends on its own feature row")
 
@@ -292,14 +401,21 @@ def check_zafir_row(row: dict, where: str, by_id: dict, report: Report) -> None:
         if parallel is True and isinstance(planned, list):
             if not planned:
                 report.error("Z6", where, "parallelAllowed with empty `plannedFiles`")
-            if len(set(planned)) != len(planned):
+            paths = [path for path in planned if isinstance(path, str)]
+            if len(set(paths)) != len(paths):
                 report.error("Z6", where, "duplicate paths in `plannedFiles`")
             for path in planned:
                 if not normalized_path(path) or str(path).endswith("/"):
                     report.error("Z6", where, f"`plannedFiles` path {path!r} is not normalized")
+                if isinstance(path, str) and re.match(r"^[A-Za-z]:/", path):
+                    report.profile("Z6", where, f"Use a repository-relative path in plannedFiles: {path!r}.")
                 if GLOB_CHARS & set(str(path)):
                     report.error("Z6", where, f"`plannedFiles` path {path!r} is a glob")
         for area in as_list(row.get("areas")):
+            if isinstance(area, str) and ("//" in area or re.match(r"^[A-Za-z]:", area)):
+                report.profile("areas", where, f"Use a normalised repository-relative path in `areas`: {area!r}.")
+            if isinstance(area, str) and GLOB_CHARS.intersection(area):
+                report.profile("areas", where, f"Remove the glob pattern from `areas` entry {area!r}.")
             if not normalized_path(area) or not str(area).endswith("/"):
                 report.error("areas", where, f"area {area!r} must be a normalized directory ending in /")
 
@@ -316,7 +432,7 @@ def check_zafir_row(row: dict, where: str, by_id: dict, report: Report) -> None:
     placeholders = as_dict(row.get("placeholders"))
     for entry in as_list(placeholders.get("introduces")):
         name = entry.get("name") if isinstance(entry, dict) else None
-        if not name:
+        if not text(name):
             report.error("placeholders", where, "introduced placeholder without a name")
             continue
         for field in ("standsInFor", "livesAt", "security"):
@@ -336,11 +452,13 @@ def check_zafir_row(row: dict, where: str, by_id: dict, report: Report) -> None:
             report.error("Z4", where, f"kept placeholder {entry!r} needs `name` and `decision`")
 
 
-def active_placeholders(rows: list[dict]) -> dict[str, tuple[dict, dict]]:
+def active_placeholders(rows: list[dict], report: Report) -> dict[str, tuple[dict, dict]]:
     introduced = {}
     for row in rows:
         for entry in as_list(as_dict(row.get("placeholders")).get("introduces")):
             if isinstance(entry, dict) and isinstance(entry.get("name"), str) and entry["name"]:
+                if entry["name"] in introduced:
+                    report.profile("placeholders", row["id"], f"Duplicate placeholder name {entry['name']!r}.")
                 introduced[entry["name"]] = (row, entry)
     replaced = {
         name
@@ -365,11 +483,11 @@ def validate(register: dict, report: Report) -> None:
     for key in ("rules", "columns", "noteColumns", "table", "notes"):
         if key in register and not isinstance(register[key], list):
             report.error("contract", "document", f"`{key}` is not a list")
+    schemas = check_document(register, report)
     table = as_list(register.get("table"))
     for index, row in enumerate(table):
         if not isinstance(row, dict):
             report.error("contract", f"table[{index}]", "row is not an object")
-    rows = [row for row in table if isinstance(row, dict)]
     notes = as_list(register.get("notes"))
     enums = declared_enums(as_list(register.get("columns")))
     for field in ("components", "contexts"):
@@ -379,40 +497,44 @@ def validate(register: dict, report: Report) -> None:
 
     # I1: unique ids.
     by_id: dict[str, dict] = {}
-    for index, row in enumerate(rows):
+    for index, row in enumerate(table):
+        if not isinstance(row, dict):
+            continue
+        check_fields(row, schemas["columns"], f"table[{index}] {text(row.get('id'))}", report)
         row_id = row.get("id")
-        if not isinstance(row_id, str) or not row_id:
+        if not text(row_id):
             report.error("I1", f"table[{index}]", "row without an id")
             continue
         if row_id in by_id:
             report.error("I1", row_id, "duplicate id")
         by_id[row_id] = row
 
-    # I15 and the note contract; ids named by notes count as recorded decisions (I11).
-    item_field = "items"
-    for column in as_list(register.get("noteColumns")):
-        if isinstance(column, dict) and column.get("name") in ("items", "slices"):
-            item_field = column["name"]
+    # I15 and the note contract; verify decision content separately (I11).
+    item_fields = ["items"]
+    if "slices" in schemas["noteColumns"]:
+        item_fields.append("slices")
     noted: set[str] = set()
     for index, note in enumerate(notes):
         where = f"notes[{index}]"
         if not isinstance(note, dict):
             report.error("contract", where, "note is not an object")
             continue
+        check_fields(note, schemas["noteColumns"], where, report)
         for field in ("title", "body"):
             if not text(note.get(field)):
                 report.error("contract", where, f"note lacks `{field}`")
         if "date" in note and not valid_date(note["date"]):
             report.error("I14", where, f"date {note['date']!r} is not YYYY-MM-DD")
-        if item_field in note and not isinstance(note[item_field], list):
-            report.error("contract", where, f"`{item_field}` is not a list")
-        for item in as_list(note.get(item_field)):
-            if not isinstance(item, str):
-                report.error("I15", where, f"references a non-id {item!r}")
-                continue
-            if item not in by_id:
-                report.error("I15", where, f"references unknown id {item!r}")
-            noted.add(item)
+        for item_field in item_fields:
+            if item_field in note and not isinstance(note[item_field], list):
+                report.error("contract", where, f"`{item_field}` is not a list")
+            for item in as_list(note.get(item_field)):
+                if not isinstance(item, str):
+                    report.error("I15", where, f"references a non-id {item!r}")
+                    continue
+                if item not in by_id:
+                    report.error("I15", where, f"references unknown id {item!r}")
+                noted.add(item)
 
     # I2 and I3: dependencies.
     deps = {}
@@ -427,11 +549,19 @@ def validate(register: dict, report: Report) -> None:
     if cycle:
         report.error("I3", cycle[0], "dependency cycle " + " -> ".join(cycle))
 
+    numbers = {}
     for row_id, row in by_id.items():
         check_row_shape(row, row_id, enums, report)
         check_readiness(row, row_id, by_id, report)
         check_blockers(row, row_id, noted, report)
         check_zafir_row(row, row_id, by_id, report)
+        if row.get("kind") in ("slice", "investigation"):
+            owner, _, number = row_id.rpartition("-")
+            if owner == row.get("feature") and number.isdecimal():
+                key = (owner, number.lstrip("0"))
+                if key in numbers:
+                    report.profile("zafir", row_id, f"Number already used by {numbers[key]}.")
+                numbers[key] = row_id
 
     # Z2: at most one pending architecture change.
     pending = [r["id"] for r in by_id.values() if r.get("kind") == "feature" and state(r, "architecture") == "pending-change"]
@@ -439,7 +569,7 @@ def validate(register: dict, report: Report) -> None:
         report.error("Z2", ", ".join(pending), "more than one feature with architecture pending-change")
 
     # Z5 (and Z4 through it): a done feature has closed slices and no undecided active placeholder.
-    active = active_placeholders(list(by_id.values()))
+    active = active_placeholders(list(by_id.values()), report)
     for feature in (r for r in by_id.values() if r.get("kind") == "feature" and state(r, "implementation") == "done"):
         for row in by_id.values():
             if row.get("feature") == feature["id"] and state(row, "implementation") not in TERMINAL:
@@ -450,28 +580,58 @@ def validate(register: dict, report: Report) -> None:
                 report.error(rule, feature["id"], f"done with active placeholder {name!r} not kept by decision")
 
 
+NUMBER = r"(?:0|[1-9][0-9]*)"
+PRE = rf"(?:{NUMBER}|[0-9]*[A-Za-z-][0-9A-Za-z-]*)"
+VERSION = re.compile(
+    rf"({NUMBER})\.{NUMBER}\.{NUMBER}(?:-{PRE}(?:\.{PRE})*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?"
+)
+
+
+def unique_keys(pairs: list) -> dict:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key {key!r}")
+        result[key] = value
+    return result
+
+
+def reject_constant(token: str):
+    raise ValueError(f"Invalid JSON number: {token}")
+
+
 def main(argv: list[str]) -> int:
-    path = Path(argv[1] if len(argv) > 1 else DEFAULT_PATH)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("register", nargs="?", default=DEFAULT_PATH)
+    parser.add_argument("--current", action="store_true", help="Apply current Zafir requirements as errors.")
+    args = parser.parse_args(argv[1:])
+    path = Path(args.register)
     try:
-        register = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        register = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys, parse_constant=reject_constant)
+    except (OSError, ValueError) as exc:
         print(f"cannot read {path}: {exc}", file=sys.stderr)
         return 1
     if not isinstance(register, dict):
-        print(f"{path}: not a register (the document is not a JSON object).", file=sys.stderr)
+        print(f"{path}: expected a JSON object.", file=sys.stderr)
         return 1
-    version = str(register.get("schemaVersion", ""))
-    if not version.startswith("3."):
-        print(f"{path}: schemaVersion {version!r} is not 3.x; check a compatibility profile by reading (MIGRATION.md).")
+    version = register.get("schemaVersion")
+    match = VERSION.fullmatch(version) if isinstance(version, str) else None
+    if not match:
+        print(f"{path}: invalid schemaVersion {version!r}. Use semantic versioning.", file=sys.stderr)
+        return 1
+    if match[1] != "3":
+        print(f"{path}: schemaVersion {version!r} is outside version 3. Check MIGRATION.md.")
         return 2
-    report = Report()
+    report = Report(args.current)
     try:
         validate(register, report)
     except (AttributeError, KeyError, TypeError, ValueError) as exc:
-        report.error("contract", "document", f"malformed data stopped validation ({exc!r}); fix the errors above and re-run")
+        report.error("contract", "document", f"invalid data stopped validation ({exc!r}). Correct the data and run the check again.")
     for line in report.errors + report.warnings:
         print(line)
-    print("Not checked by this script: " + "; ".join(NOT_CHECKED) + ".")
+    print("Complete these checks separately:")
+    for task in NOT_CHECKED:
+        print(f"  - {task}")
     print(f"{path}: {len(report.errors)} error(s), {len(report.warnings)} warning(s).")
     return 1 if report.errors else 0
 

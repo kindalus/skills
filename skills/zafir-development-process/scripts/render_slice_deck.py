@@ -1,13 +1,24 @@
 #!/usr/bin/env python3
-"""Render a slice spec (Markdown) into its approval deck (HTML), deterministically.
+"""Generate or verify a slice presentation. See SPEC-LAYOUT.md#html-presentations.
 
-Usage: render_slice_deck.py SPEC [DECK]        write DECK (default: SPEC with .html)
-       render_slice_deck.py --check SPEC DECK  verify DECK is SPEC's exact rendering
+Usage: render_slice_deck.py SPEC [DECK]
+       render_slice_deck.py --check SPEC DECK
 
-Contract (SPEC-LAYOUT.md *Deck generation*): same input, same bytes; the source's
-SHA-256 embedded; the full Markdown embedded and checked by round trip. Run it from
-the repository root with a repository-relative SPEC path: the path is part of the
-output. It writes only DECK. Exit codes: 0 ok, 1 check failed. Standard library only.
+Run from the repository root. Use the repository-relative path to the UTF-8
+Markdown file. The path is part of the HTML. Generate only on request.
+
+For new presentations, omit DECK or supply the exact generated path.
+The script writes beside SPEC. It replaces .md with a dot, the full SHA-256
+of the source bytes and .deck.html. It reuses an identical presentation,
+including an earlier .html or .deck.html file. It never replaces a file.
+
+Use --check with the original path and exact Markdown version. The script
+compares the entire HTML file without writing. A later approval record
+changes the source bytes. It does not invalidate an earlier presentation.
+
+Exit codes
+    0  Generation or verification succeeded.
+    1  Invalid arguments, a file error or a failed check.
 """
 
 from __future__ import annotations
@@ -18,7 +29,8 @@ import re
 import sys
 from pathlib import Path
 
-GENERATOR = "zafir render_slice_deck 1"
+GENERATOR = "zafir render_slice_deck 2"
+LEGACY_GENERATOR = "zafir render_slice_deck 1"
 SOURCE_OPEN = '<pre id="zafir-source">'
 SOURCE_CLOSE = "</pre>"
 
@@ -95,7 +107,7 @@ def render_blocks(lines: list[str]) -> list[str]:
                 quoted.append(lines[i].strip()[1:].lstrip())
                 i += 1
             out.append("<blockquote>" + "".join(render_blocks(quoted)) + "</blockquote>")
-        elif re.match(r"([-*+]|\d+[.)])\s+", stripped):
+        elif not line.startswith(("    ", "\t")) and re.match(r"([-*+]|\d+[.)])\s+", stripped):
             ordered = bool(re.match(r"\d", stripped))
             tag = "ol" if ordered else "ul"
             items: list[str] = []
@@ -114,7 +126,13 @@ def render_blocks(lines: list[str]) -> list[str]:
             while i < len(lines) and lines[i].strip() and not re.match(r"\s*(#{1,6}\s|```|\||>|([-*+]|\d+[.)])\s)", lines[i]):
                 para.append(lines[i].strip())
                 i += 1
-            out.append("<p>" + inline(" ".join(para)) + "</p>")
+            if para:
+                out.append("<p>" + inline(" ".join(para)) + "</p>")
+            else:
+                # A block marker alone may not start a valid block.
+                # Preserve the line and advance even when no parser accepts it.
+                out.append("<pre>" + html.escape(line) + "</pre>")
+                i += 1
     return out
 
 
@@ -131,7 +149,8 @@ def slides(lines: list[str]) -> list[list[str]]:
     return [g for g in groups if any(l.strip() for l in g)]
 
 
-def render(source: str, source_path: str) -> str:
+def render(source: str, source_path: str, generator: str = GENERATOR) -> str:
+    summary = "Approved Markdown source" if generator == LEGACY_GENERATOR else "Markdown source"
     digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
     lines = source.splitlines()
     title = next((l.strip()[2:].strip() for l in lines if l.startswith("# ")), source_path)
@@ -142,16 +161,16 @@ def render(source: str, source_path: str) -> str:
         "<head>",
         '<meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
-        f'<meta name="generator" content="{GENERATOR}">',
+        f'<meta name="generator" content="{generator}">',
         f'<meta name="zafir-source" content="{html.escape(source_path)}">',
         f'<meta name="zafir-source-sha256" content="{digest}">',
         f"<title>{html.escape(title)}</title>",
         f"<style>{STYLE}</style>",
         "</head>",
         "<body>",
-        f"<header>Source: <code>{html.escape(source_path)}</code> · SHA-256 <code>{digest}</code> · {GENERATOR}</header>",
+        f"<header>Source: <code>{html.escape(source_path)}</code> · SHA-256 <code>{digest}</code> · {generator}</header>",
         *body,
-        "<details><summary>Approved Markdown source</summary>",
+        f"<details><summary>{summary}</summary>",
         SOURCE_OPEN + html.escape(source) + SOURCE_CLOSE,
         "</details>",
         "</body>",
@@ -172,32 +191,65 @@ def read_source(path: Path) -> str:
     return path.read_bytes().decode("utf-8")
 
 
+def process(spec: Path, requested: Path | None, check: bool) -> int:
+    if spec.is_absolute() or ".." in spec.parts or spec.suffix.lower() != ".md":
+        raise ValueError("Use a repository-relative Markdown path without '..'.")
+    source = read_source(spec)
+    digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
+    target = spec.with_suffix(f".{digest}.deck.html")
+    rendered = render(source, spec.as_posix())
+    if embedded_source(rendered) != source:
+        raise ValueError(f"{spec}: the embedded Markdown differs from the source.")
+    output = rendered.encode("utf-8")
+
+    def matches(path: Path) -> bool:
+        data = path.read_bytes()
+        if data == output:
+            return True
+        if LEGACY_GENERATOR.encode() not in data:
+            return False
+        return data == render(source, spec.as_posix(), LEGACY_GENERATOR).encode("utf-8")
+
+    if check:
+        if requested is None:
+            raise ValueError("Supply the presentation path after the Markdown path.")
+        if not matches(requested):
+            raise ValueError(f"{requested} differs from the rendering of {spec}. Check the source version and path.")
+        print(f"{requested}: identical rendering of {spec}, SHA-256 {digest}")
+        return 0
+
+    # An explicit existing path can also identify an earlier presentation.
+    candidates = [requested] if requested is not None else [
+        target, spec.with_suffix(".html"), spec.with_suffix(".deck.html")
+    ]
+    for path in candidates:
+        if path.is_file() and matches(path):
+            print(f"{path}: reused for {spec}, SHA-256 {digest}")
+            return 0
+        if (path == target or requested is not None) and (path.exists() or path.is_symlink()):
+            raise ValueError(f"{path} already exists. Preserved the file.")
+    if requested is not None and requested != target:
+        raise ValueError(f"Use {target} for a new presentation or omit DECK.")
+
+    # Exclusive creation also protects a file created after the checks above.
+    with target.open("xb") as stream:
+        stream.write(output)
+    print(f"{target}: rendered from {spec}, SHA-256 {digest}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
-    check = "--check" in argv
+    check = "--check" in argv[1:]
     args = [a for a in argv[1:] if a != "--check"]
-    if not args or len(args) > 2 or (check and len(args) != 2):
+    if not 1 <= len(args) <= 2 or (check and len(args) != 2):
         print(__doc__.strip().splitlines()[2], file=sys.stderr)
         print(__doc__.strip().splitlines()[3], file=sys.stderr)
         return 1
-    spec = Path(args[0])
-    deck = Path(args[1]) if len(args) == 2 else spec.with_suffix(".html")
-    source = read_source(spec)
-    rendered = render(source, spec.as_posix())
-    if embedded_source(rendered) != source:
-        print(f"{spec}: round trip failed; the deck would not carry the Markdown exactly", file=sys.stderr)
+    try:
+        return process(Path(args[0]), Path(args[1]) if len(args) == 2 else None, check)
+    except (OSError, ValueError) as exc:
+        print(exc, file=sys.stderr)
         return 1
-    if check:
-        if not deck.exists():
-            print(f"{deck}: missing", file=sys.stderr)
-            return 1
-        if deck.read_bytes() != rendered.encode("utf-8"):
-            print(f"{deck}: differs from the rendering of {spec} (stale or hand-edited)", file=sys.stderr)
-            return 1
-        print(f"{deck}: identical rendering of {spec}, SHA-256 {hashlib.sha256(source.encode('utf-8')).hexdigest()}")
-        return 0
-    deck.write_bytes(rendered.encode("utf-8"))
-    print(f"{deck}: rendered from {spec}, SHA-256 {hashlib.sha256(source.encode('utf-8')).hexdigest()}")
-    return 0
 
 
 if __name__ == "__main__":

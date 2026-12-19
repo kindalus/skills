@@ -1,62 +1,111 @@
 # Slice discipline
 
-Read at [Step 4](PLANNING.md#step-4--plan-cut-into-slices) and in [Step 5.5](IMPLEMENTATION.md#55-plan-write-the-slices-tests-then-implement-one-test-at-a-time); *placeholder*, *seam* and *tier* are defined in [Terms](SKILL.md#terms). It covers slice ownership, dependencies, placeholders, ordering and size.
+Read this procedure at [Step 4](PLANNING.md#step-4--plan-cut-into-slices) and [Step 5.5](IMPLEMENTATION.md#55-plan-write-the-slices-tests-then-implement-one-test-at-a-time). See [Terms](TERMS.md#terms) for the definitions of placeholder, seam and tier.
 
 ## Iterative and incremental, without exception
 
-**Nothing is built unless it is part of the current slice.** A slice delivers one path of behaviour end to end. Everything that path needs but the slice does not own is either:
+Build only what the current slice owns. Each implementation slice delivers one path of behaviour from start to finish.
 
-- **reused as it already exists**, or
-- **reached through a contract and satisfied by a placeholder**.
+For each dependency outside the slice's scope:
+
+- If a working implementation is available, reuse it.
+- If the dependency is unavailable, use a contract and a placeholder.
+
+For an investigation slice, see [Slice ordering](#slice-ordering).
 
 ## Existing dependencies come first
 
-When what the slice needs already exists and works, use it through its existing interface. Wrapping it in a new contract or a placeholder violates Surgical Changes. If it has no seam the scenarios can reach, that is a design question for Step 3.
+Use each working dependency through its existing interface. Do not wrap it in a new contract or a placeholder. This restriction follows the principle of Surgical Changes.
+
+If the scenarios cannot reach the dependency through a seam, return to Step 3 to resolve the design issue.
 
 ## Contracts and placeholders
 
-These rules apply to dependencies that are **not available**: not built yet, deferred to a later slice, or in a system not yet integrated.
+Apply these rules when a dependency does not yet exist, is deferred or belongs to a system awaiting integration.
 
-- **Contract:** declare the **real contract** (a repository or port interface), shaped by the consumer's needs. It lives in the domain layer when there is one.
-- **Placeholder:** satisfy the contract with the simplest **placeholder adapter** that runs the slice end to end, progressing hardcoded → in-memory or fixture → real adapter. Placeholders live in infrastructure or test support, never in the domain.
-- **Acceptance tests** run against the contract, so they survive every replacement.
-- **Contract test suite:** every contract gets one. It is written whole in 5.5, immediately before the contract and its placeholder, because it specifies an interface.
-  - Every implementation passes it, the placeholder included.
-  - A real adapter passes it before the placeholder is deleted.
-- **Registration:** register each placeholder under the introducing slice's `placeholders.introduces`, with name, what it stands in for, location, security and `replacedBy`. A placeholder without `replacedBy` is a finding.
-- **Replacement:** the slice that brings the real adapter **deletes the placeholder** and lists it in its `placeholders.replaces`. A placeholder never stays beside its replacement.
-- **Security placeholders** (identity, roles, permissions, tenancy) are marked as such.
-  - A **deployable build** is anything leaving development: staging, demo, pilot or production.
-  - A deployable build holds a security placeholder only under a recorded user decision, and only with test data.
-  - With real data, it is a hard constraint that no decision lifts.
-- **Security model:** contracts carry it from the first slice. Every use case receives the acting principal.
+### Define the contract
 
-Only a slice whose scope says so refines or replaces a placeholder.
+Define the repository or port interface that the consumer needs. Include the security model from the first slice. Each use case must receive the acting principal.
+
+If the project has a domain layer, declare the contract there. For the DDD event dispatcher, declare the interface in the application layer. See [DDD-lite](ARCHITECTURE-GUIDELINE.md#ddd-lite).
+
+### Test before implementing behaviour
+
+At Step 5.5, follow this sequence:
+
+1. In Stage 2, declare new types or signatures if compilation requires them. Keep unimplemented operations fail-closed.
+2. Write the complete contract test suite for each contract first. Include these tests in the slice's test battery.
+3. Write acceptance tests against the contract. Keep them applicable when the implementation changes.
+4. Run the complete battery and record the RED results before implementing behaviour.
+5. In Stage 3, implement the simplest placeholder that runs the slice from start to finish. Make the contract tests pass first.
+
+Run the same contract test suite against every implementation. Each implementation must pass it.
+
+### Register and replace placeholders
+
+Use a hardcoded response first when it suffices. Use an in-memory adapter or fixture when necessary. Put placeholders in infrastructure or test support. Never put them in the domain.
+
+Record each placeholder in `placeholders.introduces` on the introducing slice's row. Include `name`, `standsInFor`, `livesAt`, `security` and `replacedBy`. Report a missing `replacedBy` as a finding. See [Placeholders](ZAFIR-PROFILE.md#placeholders).
+
+Refine or replace a placeholder only when the approved slice scope includes that work.
+
+In the replacement slice:
+
+1. Run the contract test suite against the real adapter.
+2. After the suite passes, delete the placeholder. Do not retain it alongside the real adapter.
+3. Record its name in `placeholders.replaces` on the replacement slice's row.
+
+### Security placeholders
+
+Mark placeholders for identity, roles, permissions and tenancy as security placeholders.
+
+A deployable build is any build that leaves development. This includes staging, demonstration, pilot and production builds.
+
+Allow a security placeholder in a deployable build only when both conditions hold:
+
+- The user explicitly authorised it and the decision is recorded.
+- The build contains only test data.
+
+Never allow a security placeholder in a deployable build with real data. No decision can override this restriction. Apply [Z4](ZAFIR-PROFILE.md#z4--security-placeholders) at feature closure.
 
 ## Slice ordering
 
-Recommend this order of tiers, and say why when departing from it:
+Recommend the following order. Explain each departure from it.
 
-1. **Business rules and functionality**: the behaviour the domain exists for.
-2. **Security**: identity, authentication, authorisation, session and tenancy enforcement, auditing. A rule the business states on its own ("a customer sees only their invoices") belongs to tier 1.
-3. **Infrastructure**: real persistence, messaging, external integrations, deployment, observability.
+| Priority | Tier | Scope |
+|---|---|---|
+| 1 | Business | Business rules and functionality. |
+| 2 | Security | Identity, authentication, authorisation, session controls, tenancy enforcement and auditing. |
+| 3 | Infrastructure | Real persistence, messaging, external integrations, deployment and observability. |
 
-Within a tier, order by dependency, then by risk: the slice most likely to change the design goes first.
+A rule stated independently by the business belongs to the business tier. For example, a customer can see only their own invoices.
 
-In any tier:
+Within each tier, order slices by dependency first. When dependencies permit a choice, give priority to the slice most likely to change the design.
 
-- An unknown that could invalidate the plan may justify a time-boxed **investigation slice**. It produces a decision, a contract or a measured fact.
-- Governing context can pull a slice forward.
+The governing context can require an earlier start for a slice in any tier.
 
-The user decides the default priority and the binding constraints.
+If an unknown could invalidate the plan, consider a time-limited investigation slice in the applicable tier. Its result is a decision, a contract or a measured fact.
 
-- Record the recommendation, reasons and decision in one register note.
-- Table order carries the priority.
-- Binding constraints go in `dependsOn` ([Z1](REGISTER-SCHEMA.md#rules-z1z7)).
+The user decides the default priority and binding constraints.
+
+1. Record the recommendation, reasons, user decision and lanes in one register note.
+2. Use the register table order to show the agreed priority.
+3. Record actual dependencies and binding execution constraints in `dependsOn`. Never add a dependency solely to express priority.
+
+Follow [Z1](ZAFIR-PROFILE.md#z1--priority-and-dependencies).
 
 ## Lane, size and splitting
 
-- **Lane:** at Step 4, classify each slice **local** or **transversal** ([Risk lanes](SKILL.md#risk-lanes)) and record it in the spec. In a `lite` project the lane is **lite**.
-- **Splitting:** in 5.4, split the slice by domain before approval when the impact map shows several domains, or an envelope much larger than the behaviour it delivers.
-- **Size ceiling:** record the slice's size ceiling in its spec. Above a threshold the project sets, a written justification is required.
-- A mechanical mass change without behaviour belongs to the R lane ([Behaviour-free refactor](SHORT-PATHS.md#behaviour-free-refactor-r-lane)), not to a slice.
+At Step 4, apply [Slice classification](CLASSIFICATION.md#slice-classification). Record the lane in the slice spec.
+
+- In a `lite` project, use Lite for every slice, including the first slice of a dependency chain.
+- In a `full` project, apply the Transversal and Local criteria.
+
+If the project defines a size ceiling, record it in the slice spec. Do not invent a ceiling. If the slice exceeds the project threshold, record the justification in the spec.
+
+At Step 5.4, split the slice by domain before approval if the impact map shows either condition:
+
+- The slice affects several domains.
+- The envelope is much larger than the behaviour the slice delivers.
+
+For a mechanical change across many files, check the [Refactor requirements](SHORT-PATHS.md#behaviour-free-refactor-r-lane). If all requirements hold, use the Refactor short path.
