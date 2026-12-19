@@ -71,9 +71,7 @@ This skill does not install software or modify `AGENTS.md`.
 
 ## Process version
 
-**Base process version:** 2026-10-24
-
-**Revision status:** Language and consistency review complete.
+**Process version:** 2026-12-19
 
 If a slice started Step 5.5 under an earlier version, complete that slice under the same version.
 

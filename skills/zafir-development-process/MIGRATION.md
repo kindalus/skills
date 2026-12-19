@@ -15,7 +15,17 @@ A process revision does not require a register migration. If a slice has started
 
 Propose each migration to the user. Explain the target version, affected data, options and compatibility impact. Obtain approval and record the decision in a dated note. Never migrate automatically.
 
-The four dated sections describe historical changes and their original adoption instructions. Use the current procedures linked below for new work. Preserve previous approvals, decisions and evidence.
+Each dated section describes a revision and its adoption instructions. Use the current procedures linked below for new work. Preserve previous approvals, decisions and evidence.
+
+## Process revision 2026-12-19
+
+Keep the process version of each slice that has started Step 5.5. Apply this revision to new work.
+
+- Start at [Step 0](SKILL.md#step-0--apply-this-skill). Use the [procedure index](SKILL.md#procedures-and-references) to locate the applicable rules.
+- Check the governing context before approval. Require independent implementation review for concurrent work, including Lite slices.
+- Keep the existing register schema and compatibility mappings. Use [register validation](STATUS-REGISTER.md#safe-update-procedure-for-a-skill) with `--current` only when the current rules apply.
+- When merging register rows, you can use `--protect-register` to preserve scheduling fields and existing evidence. Reconcile notes and recompute readiness separately.
+- For requested [slice presentations](SPEC-LAYOUT.md#html-presentations), use the full source hash in new file names. Preserve previous presentations.
 
 ## Process revision 2026-10-24
 
