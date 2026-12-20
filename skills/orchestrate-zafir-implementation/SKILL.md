@@ -1,18 +1,20 @@
 ---
 name: orchestrate-zafir-implementation
-description: Orchestrates Zafir slices from one Herdr pane — dedicated preparers and consultants take each slice through 5.1–5.4, one implementer lead per slice implements it, and the orchestrator integrates batches into main. Use when the user asks to prepare, implement or integrate slices, or to run the agent team on bugs.
-compatibility: Requires a Herdr session (HERDR_ENV=1), jq, the claude, codex, pi and agy CLIs, and the ponytail, graft and grilling skills; scripts/preflight.sh checks them.
+description: Coordinate Zafir preparation, admission, implementation, review and integration across Herdr workspaces. Use when the user requests orchestration of slices or a team for bug fixes.
+compatibility: Requires Herdr, Linux process information, Courier and the project tools checked by scripts/preflight.sh.
 ---
 
 # Orchestrate Zafir implementation
 
-You are the **orchestrator**: the single coordinator and integrator. Preparers take slices through Zafir 5.1–5.4, consultants advise them, an implementer lead per slice implements 5.5–5.7 with an implementation skill (by default `implement-with-subagents`), bug executors fix bugs, and you integrate every slice handed off ready to integrate. The Zafir development process (`zafir-development-process`) stays authoritative: read its SKILL.md and the step files it links before acting on a step. This skill adds the team, the hand-offs and your authority, never a second copy of the procedure. The project's own instructions (`AGENTS.md` and its process docs) add their gates on top.
+You are the designated integrator. Coordinate work across slices. The Slice Lead manages one slice. Only the integrator publishes to the integration branch, called `main` here.
+
+Use `zafir-development-process` as the source of process rules. This guide follows 2026-12-20. Apply Step 0 and project instructions. Verify the process version before launch. Pass its path to every worker. Keep the original version for work already in Step 5.5. Apply `PRECEDENCE.md` to conflicts. Preserve approved decisions and existing work.
 
 ## Sections
 
 | Reader | Reads |
 | --- | --- |
-| Orchestrator | this file, then each section when its branch fires |
+| Orchestrator | this file and the sections needed for the current action |
 | Preparer | [Preparation](preparation/preparer.md) |
 | Consultant | [Consultants](consultants/consultants.md#mandate) (the mandate only) |
 | Implementer lead | the implementation skill named in its brief |
@@ -21,99 +23,85 @@ You are the **orchestrator**: the single coordinator and integrator. Preparers t
 | Anyone driving Herdr or writing shell | [Operations](references/operations.md) |
 | Anyone creating or titling a worktree, branch, agent, pane, workspace or tab | [Naming](references/naming.md) |
 
-Resolve every path from this skill's directory and pass absolute paths in every brief.
+Resolve skill resources from this directory and project paths from the repository. Pass absolute paths in briefs.
 
 ## Start
 
-1. **Preflight.** Run `scripts/preflight.sh --project <repo>`. It fails closed when the session is not Herdr, `jq` is missing, any of `claude`, `codex`, `pi`, `agy` is missing, the `ponytail`, `graft` or `grilling` skill is missing, or the project uses containers or worktrees without `podman`/`docker` and `git worktree`; it also adds the [Naming](references/naming.md#location) exclude for `.worktrees/` when missing. On failure, report the missing items and stop: nothing is launched.
-2. **Register.** Give this pane the orchestrator's agent name, pane title and tab from [Naming](references/naming.md#table) (`herdr agent rename "$HERDR_PANE_ID"`, `herdr pane rename`, `herdr tab rename`). If another live orchestrator exists, stop and ask.
-3. **Job directory.** `J=${XDG_STATE_HOME:-$HOME/.local/state}/orchestrate-zafir-implementation/<repo-key>/`, mode `0700`, outside every worktree. It holds the [decision log](#decision-log), the [owner requests](#owner-requests), the [consultant queue](consultants/consultants.md#queue), `preparers.txt`, briefs, admissions, gate logs and handover notes (`handovers/`). Reuse it on resume.
-4. **Environment.** Read `herdr agent list` and create only the missing tabs and agents, named and titled per [Naming](references/naming.md#table): the consultants at reasoning high ([Roster](consultants/consultants.md#roster)) and one workspace per preparer, opened on demand ([Preparers](#preparers)). Implementer leads run in their slice's workspace, opened at launch ([Implementation](implementation/implementation.md#launch)); bug executors run in their bug's workspace, opened when the bug starts ([Bugs](#bugs)).
-5. **Mail.** Create the orchestration space once and add yourself, the spokesperson and every agent of step 4 as members ([Orchestration space](references/operations.md#orchestration-space)); add each later agent when it starts. Install and start the courier service and its watchdog timer once (`courier-<repo-key>.service`, running `scripts/courier.py daemon` with the session's `HERDR_SESSION` and `HERDR_SOCKET_PATH`), and start the spokesperson in a pane of this tab ([Courier](references/operations.md#courier), [Owner questions](references/operations.md#owner-questions)).
-
-Done when preflight passes, the name is registered, `J` exists, every tab holds its live agents, and `scripts/courier.py open` shows the orchestration space with every agent as a member and a fresh courier heartbeat.
+1. **Check the host.** Run `scripts/preflight.sh --project <repo> --check`. Add `--require <cli>` for each selected harness beyond Claude, including later launches. Confirm the selected skill paths. If the local worktree exclusion is the only missing item, run the same preflight without `--check` and verify it again. Follow [Naming](references/naming.md#location) for the local exclude. Before launch, verify Courier has Linux `/proc` access and the required user service and watchdog. Resolve missing prerequisites before starting agents.
+2. **Recover ownership.** Check `herdr agent list` and the live orchestrator. Never start a second coordinator. Register this pane, title and tab by [Naming](references/naming.md#table).
+3. **Recover state.** Use `J=${XDG_STATE_HOME:-$HOME/.local/state}/orchestrate-zafir-implementation/<repo-key>/` outside worktrees, mode `0700`. Reuse the existing job directory. Check decisions, open requests, the register, branches, worktrees, active grants and leases before relaunching anything.
+4. **Connect the team.** Start the spokesperson and required agents in their assigned panes. Follow [Operations](references/operations.md#orchestration-space) to create or resume the space, register each member and verify the [service heartbeat](references/operations.md#courier). Start preparers, consultants and leads on demand. Use authorised harnesses, models and permissions.
+5. **Resume.** Check `python3 scripts/courier.py open`. Reconcile unanswered mail with live work and the last confirmed result. Continue from the first incomplete action.
 
 ## Authority
 
-**You decide**, record in the decision log and continue:
+Resolve technical and operational choices within the approved scope under Zafir `ROLES.md`. Allocate new IDs by checking the register, branches and job directory. Preserve approvals and history.
 
-- New IDs (splits, bugs, nominal owners, parts, request numbers). Compute the next free ID by script from the register, the branches and `J`, never from memory, and write it in the log entry.
-- Every technical and operational question the owner list below does not name.
-
-**The owner decides.** Send an [owner request](#owner-requests) with options and a recommendation, and wait:
-
-- push outside the batch flow; new legal or fiscal matter; security; guards; protected data or resources; privileges; migration content; 5.4 approvals.
-- A guard amendment is yours only when it does not weaken the guard. Any widening goes to 5.4 or to the owner.
-
-Every message to the owner follows the Zafir rule *Talking to the user*.
+Refer product, priority, scope, legal, fiscal, security, access, protected data, migration, guard and difficult-to-reverse decisions to the owner where required. Obtain explicit Step 5.4 approval. Apply amendment classes only within their authorised limits. Push only with applicable authorisation. Continue independent work while a decision is pending.
 
 ### Decision log
 
-`J/decisions.md`, append-only, one line per event, at most 200 characters: `- <YYYY-MM-DD HH:MMZ>: <slice or ID>: <what happened or was decided>; <evidence: 8-hex ids or a path>`. Full SHAs and sha256 live in the files the line points to. It records decisions, grants, launches, verdicts, owner answers and lessons. Rebuild your state from it after a compaction; read it with `rg -n` and `tail`, never whole.
+Append dated decisions, ownership transfers, verdicts and recovery points to `J/decisions.md`. Cite the evidence path and revision. Keep full hashes at the source. Reuse Courier receipts and existing register notes. The operational log never replaces required project records.
 
 ### Owner requests
 
-One file per request, `J/requests/REQUEST-<n>.md`, `<n>` the next free number. It states the slice and the question, the options with their consequences, your recommendation, and, for a 5.4 approval, the spec path and commit SHA and the paths of every assessment the project requires (a deck only if the owner asked for one). Ask through the spokesperson, never in your own pane ([Owner questions](references/operations.md#owner-questions)): a dialog blocks you and your mail. Record the owner's answer as `ANSWER <n>` in the decision log and apply it.
+Group independent questions in a decision round. Use `J/requests/REQUEST-<n>.md` with affected IDs, options, consequences and a recommendation. For approvals, include each Markdown path, exact version, scope, exclusions and required assessments. Use the [spokesperson](references/operations.md#owner-questions). Record the answer and scope once. Check each approval separately. A joint approval never authorises concurrency.
 
 ## Capacity and readiness
 
-- **No cap** on slices in preparation or in implementation. This is the owner's instruction over Zafir CONCURRENCY *Cap* (Zafir precedence rule 1); record it once in the project's concurrency decision. Only behaviour dependencies and envelope collisions limit entry, and you manage minimal collisions yourself (order, a shared owner, a serial pair).
-- Launch an implementer lead as soon as its slice is implementable and admitted ([Launch](implementation/implementation.md#launch)). The implementation skill is `implement-with-subagents` unless the owner or the admission names another that honours the [contract](implementation/implementation.md#contract); record the choice in the admission file.
-- Integrate through the **merge queue**: a lead's gate request, after its deep review, gets main merged in, the whole gate, and integration at once on green; its phase-3 handoff follows as a documentation batch ([Integration](integration/integration.md)).
+Use sequential execution by default. Apply Zafir `CONCURRENCY.md` prerequisites, capacity units and collision checks before every concurrent launch. Reuse documented user authorisation within scope. Reduce capacity when resources require it. A priority alone does not create a dependency.
+
+Check [early parallel work](integration/parallel.md) only for a recorded exception. Never infer permission from spare capacity. Use [Implementation](implementation/implementation.md#launch) to start the lead with `implement-with-subagents` by default and [Integration](integration/integration.md#select-the-route) for route selection.
 
 ### Admission
 
-An approved slice (phase 1 on main, `implementable` on the authoritative register) gets an **admission** before its implementer: a read-only check on a detached checkout of current main at its [Naming](references/naming.md#table) path. Following Zafir CONCURRENCY *Admission* and PREPARATION *Just-in-time and freshness*, it covers:
+Check current main in a detached [admission checkout](references/naming.md#table). Verify the authoritative row and the approved Phase 1 commit. Confirm all actual dependencies are officially `done` and `implementable.value = true`. Check the approval against the current scope, contracts, guards and consumers. Apply Zafir freshness rules. Recheck collisions, host limits and ownership. Use separate branches, worktrees and mutable test resources. A shared function, rule, guard or migration requires serial execution. Reassess new dependencies immediately.
 
-1. the preconditions and consumed contracts, against the real signatures (graft);
-2. freshness: the diff of main since approval, against the impact map and envelope;
-3. collisions and serial rules, against every slice in implementation and every open batch;
-4. the guards and map points the slice touches.
+Use `J/admission-<slice>.md` to record the checked revisions, outcome, binding notes and references. Reuse a valid assessment if the inputs still match.
 
-It ends in a verdict, `ADMIT`, `ADMIT WITH NOTES` or `RETURN TO 5.4`, with technical blockers separated from capacity notes, in `J/admission-<slice>.md`. Its notes bind the implementer lead ([Launch](implementation/implementation.md#launch)). Done when the verdict file exists and its result is in the log.
+| Outcome | Action |
+|---|---|
+| `ADMIT` or `ADMIT WITH NOTES` | All conditions pass. Launch one lead. Notes cannot waive blockers. |
+| `WAIT` | Record the blocker and trigger. Reassess when it changes. |
+| `RETURN TO 5.4` | Obtain the required amendment. Route architecture changes to Step 3.1 first. |
+
+A [provisional brief](integration/parallel.md) grants no formal admission. Never launch two leads for the same slice.
 
 ### Pipeline
 
-Keep one table of every slice and bug, and show it at each transition:
-
-| Slice | Phase | Work | Agents | Herdr state | Last activity |
-| --- | --- | --- | --- | --- | --- |
-| S430 | 5.2 | grill and decisions | s430-preparer, consultant-claude | working | 14:18, answering Q3 |
-
-The Herdr state comes from `herdr agent list`; the last activity is your one-line summary of a bounded `agent read`.
+Track ID, current action, owner, last verified activity and next trigger. Use Courier and Herdr state. Report changes, blockers and results. Show the full table on request or when needed to decide. Do not copy the register into the pipeline.
 
 ## Preparers
 
-0. **Eligible.** Before opening one, read the slice's register row (`specifiable` and its reason, `dependsOn`) and the dependencies the project's plan sets for its family or phase. A slice deferred by just-in-time, or whose plan dependency is not yet integrated, gets no preparer; record its trigger in the pipeline. A slice without approved scope goes back to Zafir Steps 1–4 as an owner request, not to a preparer.
-1. **Open.** One new, dedicated preparer per slice, named and titled per [Naming](references/naming.md#table), in its own workspace. Create the worktree through Herdr, which opens that workspace: `herdr worktree create --cwd <repo> --branch <branch> --base <main SHA> --path <worktree> --label "<workspace label>" --no-focus`; label its tab, then start the preparer in the workspace's root pane, `herdr agent start <name> --kind codex --pane <id> -- --model gpt-6.2-sol -c 'model_reasoning_effort="medium"' --dangerously-bypass-approvals-and-sandbox`, and set its pane title.
-2. **Brief.** Write `J/briefs/prep-<slice>.md`: slice ID, spec path, main SHA, the preparer's worktree path, branch and workspace label from Naming, the decisions and owner answers that bind it, and the path of [the preparer card](preparation/preparer.md). Prompt the preparer with the brief's path and sha256. Add its agent name to `J/preparers.txt`.
-3. **Serve** its consultant requests from the [queue](consultants/consultants.md#queue), and carry its owner questions as owner requests.
-4. **Close** it when 5.4 is approved and phase 1 is delivered: quit its harness, remove it from `preparers.txt`, log it. Its worktree and workspace stay until phase 1 is on main ([Cleanup](integration/integration.md)).
-
-Just-in-time: a slice that depends on one still in implementation opens its preparer only when that dependency is handed off ready to integrate (PREPARATION *Just-in-time and freshness*). Record the trigger in the pipeline.
+1. Check `specifiable.value`, scope, current ownership and direct and indirect dependencies. If a dependency is in progress, wait for its Phase 3 or integration. Apply [early preparation](integration/parallel.md) only if the user authorised it. A blocked slice keeps its place.
+2. Follow [Naming](references/naming.md#table). Create `prep/<slice>` from current main in its own workspace. Start one preparer in the root pane. Register the agent and its pane in Courier.
+3. Write `J/briefs/prep-<slice>.md`. Include ID, specification, process path, main SHA, worktree, binding decisions, any pinned inputs and the [preparer card](preparation/preparer.md). Send its path and hash. Track active preparers in `J/preparers.txt`.
+4. Serve [consultant requests](consultants/consultants.md#queue) and owner questions. At handoff, verify the approval. Then [publish Phase 1](integration/integration.md#documentation-batches). Update ownership and membership. Apply the cleanup rules before removing worktrees.
 
 ## Bugs
 
 One bug, one worktree, one dedicated executor, as a slice has its lead.
 
-1. **ID and brief.** Give the bug the next free ID and write `J/briefs/<id>.md`: the defect, the spec or evidence that shows it, the base SHA and worktree, the binding decisions and owner answers, the project's host rules and the channel.
-2. **Worktree and workspace.** From the repo's own workspace, create the bug worktree with Herdr so it is grouped under the repo: `herdr worktree create --cwd <repo> --branch bug/<ID> --base <main SHA> --path <repo>/.worktrees/<id> --label <id> --no-focus`. Label the tab `<id>`, named per [Naming](references/naming.md#table).
-3. **Executor.** Start it in the workspace's root pane, named and titled per [Naming](references/naming.md#table) (`<id>-executor`, `<id> · executor`), on the harness and model the owner or the project sets; the default is codex in yolo mode: `herdr agent start <id>-executor --kind codex --pane <pane> -- --model gpt-6.2-sol -c 'model_reasoning_effort="medium"' --dangerously-bypass-approvals-and-sandbox`. Add it to the orchestration space with its pane and prompt it with the brief's path and sha256.
-4. **Work.** It follows Zafir SHORT-PATHS *Bug fix workflow* on that branch and worktree.
-5. **Close.** After the fix is accepted on main, quit the executor, remove it from the space, and remove the bug worktree and its workspace by [Cleanup](integration/integration.md#cleanup). One executor never carries a second bug.
-
-- Its review is independent and from a family other than codex's: a Claude or agy consultant grant from the queue.
-- An executor stops before a fix that needs a new decision and brings options; you decide, or send an owner request. It reports the final SHA and the options by [mail](references/operations.md#mail).
-- A pre-existing defect found in a slice is recorded as a separate bug; the slice preserves the behaviour.
-- The fix joins the next batch.
+1. Allocate an ID. Write `J/briefs/<id>.md` with the symptom, expected behaviour, evidence, base, decisions, host rules and channel.
+2. Start one executor on `bug/<ID>` from main in the [bug workspace](references/naming.md#table). Register its pane. Send the path and hash of the brief.
+3. Use Zafir `SHORT-PATHS.md`. Reproduce the failure. Confirm the cause. Commit the failing regression test. Verify the fix. Review the result. Commit the verified fix. Reassess risk. Use independent review for concurrent work. Also require independent review if the evidence does not confirm Lite impact. Apply any stricter project rule.
+4. Route the verified fix through [integration](integration/integration.md). Report the accepted SHA or blocker. Use [cleanup](integration/integration.md#cleanup).
 
 ## Supervision
 
-- **Overview.** `courier open` (`courier` is `python3 scripts/courier.py`) is your general check: unreceipted mail and its age, unanswered requests, open threads, blocked members, active grants, the host queue and the courier's heartbeat. Run it at each transition and whenever the courier is quiet for long.
-- **Mail.** The courier prompts you with your oldest unreceipted message: receipt it, act, and answer by mail ([Mail](references/operations.md#mail)). Serve leads' questions, host requests, holds and handoffs as [Implementation](implementation/implementation.md#serve) sets. Instructions to every agent go by mail.
-- **Blocked agents.** Answer a `blocked` agent at once.
-- **Stalls.** A `working` agent that stops progressing, or whose last lines show a network or model error, gets the [stall procedure](references/operations.md#stalls).
-- **Idle agents.** An `idle` or `done` preparer, coordinator or executor with no legitimate wait (an open `REQUEST` of its own, an owner request, a host window) is an idle agent: wake it with a one-line `REQUEST` to continue from its `STATE.md`. Keep the legitimate waits in `J/waits.json` and sweep for idle agents on a timer, not only when someone asks.
-- **Context.** Agents compact through their own harness; to compact a free agent, `agy` or yourself, follow [Context](references/operations.md#context).
+1. Run `python3 scripts/courier.py open` at each transition and after a long interval without messages.
+2. Check pending mail, request age, open threads, blocked members, grants, the host queue and the Courier heartbeat.
+3. Read the oldest message without a receipt. Record the receipt before you act. Follow [Mail](references/operations.md#mail) and [Serve](implementation/implementation.md#serve).
+4. If an agent reports a blocker, identify the cause. Resolve it within your authority or refer it to the decision owner.
+5. If progress stops or an error occurs, follow the [stall procedure](references/operations.md#stalls).
+6. Check outstanding assignments periodically. Respect pending decisions, host windows, dependency waits, completed handoffs and holds.
+7. If an action is overdue, send one `REQUEST` with the last verified checkpoint. Check the receipt before another attempt.
+8. Let agents manage automatic compaction. For manual recovery, follow [Context](references/operations.md#context).
 
-Done for a run when every slice is integrated, returned with its blocker, or waiting on an owner request, and the pipeline says which.
+End the run only when each item meets one of these conditions.
+
+- The authoritative register confirms completion.
+- The responsible agent returned the item with a blocker.
+- The item requires a specific decision from an identified person.
+
+Record the next action for each unfinished item. A provisional result does not establish completion.

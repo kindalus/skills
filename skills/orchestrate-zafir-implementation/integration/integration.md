@@ -1,39 +1,50 @@
 # Integration
 
-The orchestrator is the single integrator into main. Zafir CONCURRENCY *Integration queue* and *Batches* are the procedure; this section adds only how the team feeds them.
+Only the designated integrator publishes to the integration branch. In this guide `main` means that branch. Use Zafir `CONCURRENCY.md` for route selection, evidence, trailers, conflict decisions, metrics and completion. Preserve original commits. Never rebase or squash. Keep the branch unchanged on failure.
 
-- **Merge queue** (Zafir CONCURRENCY *Merge queue*): a lead's gate request, sent after its deep review, is its integration. Merge current main into the slice, return a code conflict without the lease, gate the clean merge, and integrate it into main at once on green. Its phase-3 handoff then integrates as a documentation batch.
-- Outside the merge queue, route each handoff at once by Zafir CONCURRENCY *Routing a ready slice*: an unchanged or documentation-only combined tree integrates now, alone, reusing the slice's green whole gate; a combined tree that changed in code joins the next code batch, with every slice and bug fix ready then; a conflict goes back to the lead to merge main and gate again.
-- **Merge, never rebase**, at every step. Record each conflict resolution (file, side kept, why) in its merge commit.
-- Shell output and records follow Zafir *Tool discipline*: registers and shared records merge by ID through `zafir-development-process/scripts/json_merge_by_id.py`, never by hand.
+## Select the route
+
+Before Step 5.6 or Step 5.7, confirm the route with the lead. Exclude provisional candidates until [formal admission](parallel.md#formal-admission).
+
+| Condition | Action |
+|---|---|
+| Concurrent slices share a single exclusive gate lease | Default to the [merge queue](#merge-queue). |
+| No other execution and main unchanged since work started | Use the Zafir sequential shortcut. Check both conditions again before integration. |
+| Other slice or investigation | Prepare the branch before Step 5.6. After normal Phase 3 compare the proposed merge with the verified tree. |
+| Short path | Follow its verification and review requirements. Keep any assigned batch. Otherwise use the shortcut or individual integration. |
+
+For any update, preserve `base`. Reconcile shared records by ID with Zafir's safe update procedure even for clean merges. Generate the applicable files again. Validate the result. Resolve conflicts within approved scope only. Record files, decisions and reasons. Check incoming effects on consumers and dependencies. Obtain the required independent integration review.
+
+## Merge queue
+
+1. Accept a gate request only after Step 5.7. Acquire the host lease. Apply [holds](../implementation/implementation.md#serve). Update the slice from current main. Return a code conflict to the lead.
+2. Freeze the combined commit after reconciliation. Run Step 5.6 on that exact commit. In parallel, an independent reviewer checks the update and overlapping files. A failed check or unresolved decision prevents publication.
+3. Recheck both revisions. If only main moved, repeat the update, gate and integration review under the lease. If the candidate changed, return it for reassessment from queue step 1. Integrate the verified commit with `git merge --no-ff` when both still match. Release the lease and all holds on every exit.
+4. Send the integration SHA to the lead. Collect Phase 3 evidence. Commit documentation and evidence only on main after validation. Hold dependents until [completion](#completion).
+
+## Individual integration
+
+Use the Zafir verification evidence rules. Compare the actual combined tree, including records, against the last passing run. For valid identical results, reuse the proof. For eligible documentation changes, also run document validators. For changed executable inputs, conflicts or uncertainty, run the whole gate. Recheck candidate and main immediately before publication. Repeat the affected checks if either changed.
+
+Use `git merge --no-ff` with applicable trailers. Only the Zafir single-commit simplified refactor exception permits an individual fast-forward. Outside the queue, use a batch for eligible ready changes under the Zafir routing rules. Never wait for a future batch.
 
 ## Code batches
 
-1. **Freeze.** For each element, confirm the head SHA still matches its branch and its minimum evidence: the review approvals (each task and the deep review), the gate record and, for phase 3, the short review of its delta. Do not re-verify what the reviews and the gate already recorded. Number the batch with the next free ID and log its elements.
-2. **Batch branch.** Cut the batch branch from current main in its own Herdr worktree and workspace, named per [Naming](../references/naming.md#table), and merge each element with `git merge --no-ff` and its trailers (CONCURRENCY *Batches*, steps 1–3).
-3. **Resolution review.** When a merge resolved a code conflict, send the exact delta of the resolutions, and the list of files two or more elements changed, to an independent reviewer who did not merge: a consultant grant. Stop under queue step 6.
-4. **Gate plan.** The focused tests of the conflicting areas, then one whole gate on the combined tree under the exclusive host lease, run with the project's real command; record its log, exit and the protected host resources before and after in `J/gates/batch-<n>/`. On red, CONCURRENCY *Batches* step 8.
-5. **Close.** Fast-forward main to the batch branch (or `--no-ff`, per the project), with the documentation-only closure commit (register states, notes, metrics per element). If main moved, merge it into the batch branch and repeat from step 3 for what changed.
-6. **Push** main at batch close: this is the batch flow. Any other push goes to the owner.
-7. **Accept.** Tell each element's lead, on its thread, that the slice is accepted with the main SHA; export the slice's thread into its evidence (`courier thread <SLICE> --space orch --json > <evidence dir>/courier-thread.json`), release the dependents, log the batch with its SHA, and close the batch workspace with a plain `herdr workspace close`.
-
-Done when main holds the batch, the push succeeded, and every element is accepted or returned with its finding.
+1. Freeze the reviewed candidates and their required evidence. Create the [batch branch](../references/naming.md#table) from current main. Merge each candidate with `--no-ff` and applicable trailers. Reconcile after each merge.
+2. Give an independent reviewer all resolutions, manual edits and overlapping files. Check behavioural conflicts even after clean merges. Apply the Zafir decision rules before proceeding.
+3. Run focused checks and one whole gate on the combined result. On failure, preserve main. Identify the cause. Return the affected work. Rebuild without it or integrate individually if the cause is unclear.
+4. Add a documentation-only batch closure commit with the required trailers, notes, states, evidence and metrics. Validate it. If main changed, merge it into the batch. Then repeat from step 2. Otherwise publish by the permitted batch method.
 
 ## Documentation batches
 
-Phase-1 commits from preparers (and other documentation-only commits) integrate in documentation batches:
+Group validation work when useful. Keep one separate Phase 1 commit per slice on main between integrations. Check the approval against the identified content. Apply approved files and proposed updates by ID. Preserve unrelated fields. Validate the final documents and confirm the current main tip before committing. Record each published SHA as that slice's `base` in its first Phase 2 commit.
 
-1. Cut the batch branch ([Naming](../references/naming.md#table)) from main and merge each preparer's branch with `--no-ff`; resolve the register and shared records by ID, by script.
-2. Run the project's cheap validators (register, specs, generator check) instead of a gate (Zafir *Green means the whole gate*, *When it runs*).
-3. Fast-forward main, push, log the batch, close its workspace as in code batches, and close each preparer whose phase 1 landed.
+For queued Phase 3, publish the required completion commit after integration. Keep feature closure separate. Never classify executable inputs as documentation by path alone.
 
-A documentation batch may join a code batch when both are ready at the same moment; the code batch's gate then covers it.
+## Completion
+
+Confirm Z3, including the integration SHA, required phase commits, reviews, passing combined-tree evidence and the authoritative register. Recompute direct and indirect dependents. Release eligible work immediately. For a bug, check the short-path commits and gate instead. Notify the lead by thread and record the result once. Push only under explicit authorisation covering that operation. Report any required push still pending.
 
 ## Cleanup
 
-Only after acceptance, and once the cleanup is authorized:
-
-- **Implementer leads** ([Close](../implementation/implementation.md#close)): quit the lead, then remove its slice, task and review worktrees with `herdr worktree remove --workspace <id>` (or `git worktree remove`) when clean and contained in main, keeping the branches.
-- **Bug executors**: quit the executor, then remove the bug worktree and its workspace with `herdr worktree remove --workspace <id>` when clean and contained in main, keeping the branch.
-- **Preparers, admissions and batches** (their [Naming](../references/naming.md#table) worktrees): quit the agent first, then `herdr worktree remove --workspace <id>` for a clean worktree whose head main contains (reopen a closed one with `herdr worktree open` to get its workspace). A dirty or uncontained one stays and is reported; never `--force`, never `herdr workspace close --group`.
-- Log what was removed and what stayed, with the reason.
+After acceptance, confirm the authority to remove the worktree. Stop the agent. Remove its membership. Check each worktree for pending work and ancestry in main. Remove only clean, contained worktrees with `herdr worktree remove --workspace <id>` or `git worktree remove`. Keep branches. Report uncontained preparation snapshots, dirty checkouts and unresolved work. Never force removal or close a workspace group.

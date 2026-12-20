@@ -1,18 +1,18 @@
 # Preparation with subagents
 
-Reached when the slice's phase 1 is not closed. The lead takes the slice through Zafir 5.1–5.4 by the Zafir `PREPARATION.md`, which stays authoritative; this file adds only who does what. Read it with the project's preparation rules before the first step. The preparation works in `.worktrees/<slice>-preparation` on `prep/<slice>`, and a setup proof in `.worktrees/<slice>-setup`, as [Start](SKILL.md#start) names them.
+Use Zafir `PREPARATION.md` for Steps 5.1–5.4. The Slice Lead prepares one slice in the [preparation worktree](SKILL.md#worktrees). When a preparer already delivered a valid approval, verify it and resume instead of preparing again.
 
-## Roles
+1. **5.1.** Locate the registered slice and approved scope. Check ownership, `specifiable.value`, dependencies and preparation timing. If a dependency is executing, wait for its Phase 3 or integration. Only a recorded [parallel exception](SKILL.md#provisional-work) can change this timing. Confirm the lane from actual effects on consumers and dependencies.
+2. **5.2.** Check governing sources and contracts. Resolve technical details within scope. Use a consultant for a specific gap or required independent check. Group unanswered owner decisions with options and a recommendation. Stop affected work on a missing required source or unresolved prerequisite.
+3. **5.3.** Keep the specification, register proposal, applicable wiki and compliance records consistent throughout preparation. Reference decisions already recorded.
+4. **5.4.** Reuse approved seams. Define scenarios, feasibility, test order, fixtures, commands and guards. For investigations use criteria and verification methods. Apply the table below. Follow the project's additional requirements. Split by domain if required.
+5. **Approval.** Give the requester the Markdown path, version, scope, exclusions, results and applicable evidence. Obtain the user's explicit approval. HTML is optional on request. Recheck approval coverage after changes. Apply Zafir reapproval rules.
+6. **Phase 1.** Deliver the approved files and proposed row updates by ID. The integrator validates and commits Phase 1 separately on the integration branch. Confirm the published commit. Return to [Start](SKILL.md#start). Never admit a slice from a preparation branch.
 
-- **The lead** owns the spec, the decisions it may take and the questions it may not. It writes or edits the spec, the impact map and the delivery package, or gives a subagent one bounded piece at a time.
-- **Consultant subagents** advise. Each starts with a clean context and one written brief: the question, the paths and sha256 of the frozen inputs, and the output file. Use them for the independent readings Zafir asks for: refinement and stress-test (5.2), the review of the seams and scenarios, and the pre-mortem before 5.4. A consultant never read or wrote the version it reviews, and each review uses a new one.
-- **The requester** decides every question the project reserves for the owner, and approves 5.4. The lead never approves its own spec.
+| Lane | Impact map | Package when another person or agent implements | Independent pre-mortem |
+|---|---|---|---|
+| Lite | None | None | No |
+| Local | Short | Items 1, 4 and 5 | No |
+| Transversal | Full | All items | Yes, even without a handover |
 
-## Steps
-
-1. **5.1 Pick or create the slice.** Confirm the slice, its dependencies and its readiness on the register. Done when the slice row and spec path exist and every dependency is either done on main or named as a blocker to the requester.
-2. **5.2 Refine and stress-test.** Draft the spec, then have a consultant subagent grill it (the `grilling` skill where available). Fix what it finds; bring every product, legal, security, guard, migration or ceiling question to the requester as a decision round (options, consequences, a recommendation). Done when no question is open except those waiting on the requester.
-3. **5.3 Documentation in sync.** Update the documents and wiki pages the project requires for the slice. Done when the project's documentation checks pass on the preparation branch.
-4. **5.4 Seams and scenarios.** Agree the seams, write the acceptance scenarios, the impact map and the delivery package, and prove the setup the project requires. A clean consultant reviews the package; then a different clean consultant runs the pre-mortem. Fix the findings and keep a short disposition of each. Done when both pass or every remaining note has a disposition.
-5. **Approval.** Send the requester the 5.4 package: the spec path and sha256, the LIA or legal entries the project keeps, the review and pre-mortem verdicts with their paths, and the decisions still open. Wait for an explicit approval of those exact bytes. A change after approval goes back to the requester as a diff for confirmation.
-6. **Phase 1.** Commit the approved documents as the phase 1 commit the project defines, with the register row updated by ID. Orchestrated: hand the phase 1 SHA to the orchestrator, who integrates it and admits the slice. Standalone: ask the user whether to integrate it now or to continue on the branch. Done when the requester confirms the slice is implementable; then return to [Start](SKILL.md#start).
+Use Zafir's numbered delivery package. If the same lead prepares and implements, omit the handover package. A Transversal pre-mortem still requires an independent reviewer who neither prepared nor directed the specification. Resolve the findings before approval.

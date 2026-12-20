@@ -1,31 +1,32 @@
 # Migration to orchestrate-zafir-implementation
 
-Temporary. Delete this file, `implement-with-swarm` and `prepare-slices-with-agents` once every item is done.
+This checklist records earlier changes. Use [the current procedure](SKILL.md) for new work.
+The owner must decide whether to remove the remaining external installation. This checklist does not authorise removal.
 
 ## Into this skill
 
-- [x] `swarm/`: move implement-with-swarm's body, `roles/`, `references/` and `scripts/` (with tests), keeping the event protocol.
-- [x] `swarm/`: add the `codex` harness to `scripts/swarmcore.py` (`HARNESSES`, efforts, start arguments, yolo flag) and its tests; set the Principal default to `codex gpt-6.1-sol high`.
-- [x] `swarm/`: refactor step (ponytail) after all green, before the deep review; compliance, touched guards and main merge before `SLICE_READY`.
-- [x] `preparation/`: 5.1–5.4 steps and completion criteria from prepare-slices-with-agents, generalised (no Uwassi paths, no Decision 032 citations).
-- [x] `consultants/`: start commands, context clearing per CLI, queue, mandate.
-- [x] `integration/`: batches, gate plan, documentation batches, cleanup.
-- [x] `SKILL.md`: decision log and owner-request formats, admission, supervision.
-- [x] `skills.sh.json`: list the skill under Agent Workflows.
+- [x] The team moved the instructions, roles, references, scripts and tests from `implement-with-swarm` into `swarm/`. The event protocol stayed the same.
+- [x] The team added Codex support to `scripts/swarmcore.py` and its tests. This included `HARNESSES`, effort levels, start arguments and the yolo flag. The default Principal configuration was `codex gpt-6.1-sol high`.
+- [x] The swarm procedure put refactoring after GREEN and before the final review. It required compliance checks, guard checks and the merge from main before `SLICE_READY`.
+- [x] The preparation guide adopted Steps 5.1–5.4 and completion criteria from `prepare-slices-with-agents`. The team removed Uwassi paths and references to Decision 032.
+- [x] The consultant guide included start commands, context controls, queue rules and responsibilities.
+- [x] The integration guide covered batches, verification, documentation and cleanup.
+- [x] `SKILL.md` defined the decision log, owner requests, admission and supervision.
+- [x] `skills.sh.json` listed the skill under Agent Workflows.
 
 ## Into zafir-development-process
 
-- [x] JSON is read and written only with `jq` or Python, by ID; provide scripts for the common reads and merges.
-- [x] Hashes are computed and checked by tool, never by reading the file.
-- [x] Markdown and code are read through graft, or `rg -n` plus a line range.
-- [x] Shell output is bounded to about 40 lines.
-- [x] ARCHITECTURE-GUIDELINE: prefer ports for every I/O operation (database, clock, network, filesystem).
-- [x] IMPLEMENTATION: refactor with ponytail once every test is green, before review.
-- [x] Talking to the user: concise, tables where possible, `unslop` patterns applied before sending.
+- [x] The process specified `jq` or Python for JSON operations by ID. The team added scripts for common queries and merges.
+- [x] The process required tools to calculate and verify hashes.
+- [x] The process specified `graft` or `rg -n` with line ranges for Markdown and code.
+- [x] The process limited shell output to approximately 40 lines.
+- [x] The architecture guide recommended ports for database, clock, network and file operations.
+- [x] The implementation guide put `ponytail` after all tests passed and before review.
+- [x] The communication rules recommended short answers, tables and the `unslop` checks.
 
 ## Removal
 
-- [x] Delete `implement-with-swarm` from this repo (2026-10-24).
-- [x] Delete the installed copy `~/.agents/skills/implement-with-swarm` (2026-11-20, no live run).
-- [x] Remove `swarm/` from this skill (2026-11-20): implementation is agnostic, by default `implement-with-subagents` ([Implementation](implementation/implementation.md)); the courier keeps reading past `swarm/3.x` spaces.
-- [ ] Delete `prepare-slices-with-agents` (Uwassi `.agents/skills/`) once no preparer runs under it.
+- [x] On 2026-10-24, the team removed `implement-with-swarm` from this repository.
+- [x] On 2026-11-20, the team removed `~/.agents/skills/implement-with-swarm` when no session was active.
+- [x] On 2026-11-20, the team removed `swarm/` from this skill. The default [implementation skill](implementation/implementation.md) became `implement-with-subagents`. Courier can still read earlier `swarm/3.x` spaces.
+- [ ] Before removal of `prepare-slices-with-agents` from Uwassi `.agents/skills/`, confirm owner approval. Check that no preparer still uses it.
