@@ -25,16 +25,15 @@ Identify the verification level when you report a result.
 
 Use `RED`, `GREEN` and `Green step` in the context of test-driven development.
 
-During Stage 3 of Step 5.5, verify that:
+During Stage 3 of Step 5.5, run the selected tests and all previously passing tests on the same candidate before completing each green step. All must pass. One run can cover the group and the regression checks. You can run individual tests while editing.
 
-- The selected test or group of related tests passes.
-- All previously passing tests continue to pass.
+Keep the required checks after refactoring and follow [When to run the gate](#when-to-run-the-gate).
 
 A focused test run does not replace the gate.
 
 ### Gate contents
 
-Run each applicable check with the commands that the repository specifies.
+Run each applicable check with the commands that the repository specifies. A command can cover several checks. Count a check only if the results confirm that it ran and passed on the required inputs. Do not repeat a covered check in the same gate unless the project requires it. A slice lane never reduces the required test suite.
 
 | Check | Requirement |
 | --- | --- |
@@ -90,7 +89,9 @@ Follow the additional verification requirements of the applicable short path.
 
 ### Reuse of verification evidence
 
-Each integration requires valid evidence that the combined tree satisfies all applicable checks.
+Before reusing a whole gate result, verify the original passing run, its source, commands and revision. Confirm that it covered all required checks and that the relevant environment, dependencies and verification requirements remain valid. Respect project restrictions. Do not use an earlier pass to override a later failure. Resolve the failure and verify the correction.
+
+If any condition fails or remains uncertain, run the whole gate on the required tree. Otherwise, apply the rules for the current step. A required fresh run still takes precedence.
 
 Use the rules in [Integration queue](CONCURRENCY.md#integration-queue) to determine whether existing evidence remains valid.
 
@@ -105,10 +106,10 @@ Use the rules in [Integration queue](CONCURRENCY.md#integration-queue) to determ
 
 At [Step 6](IMPLEMENTATION.md#step-6--close-the-feature), reuse the latest integration evidence only if all conditions hold:
 
-1. You can verify the original passing whole gate run, its source and the revision it covered. If the integration reused evidence, trace it to the original run.
+1. The latest integration evidence meets the [reuse conditions](#reuse-of-verification-evidence).
 2. The proposed closing tree matches the verified tree or differs only in [eligible documentation](#changes-that-do-not-require-a-new-gate). Include changes from other features in the comparison. Run the applicable document validators.
 3. The run covered all [applicable checks](#gate-contents) for the feature, including the contract suites for every remaining implementation. Check migration and browser evidence where applicable.
-4. The relevant environment, dependencies and verification requirements remain valid. The project permits reuse at closure.
+4. The project permits reuse at closure.
 
 If any condition fails or remains uncertain, run the whole gate on the closing tree, including all required contract suites. Resolve any failures and verify the corrections before closure. An earlier pass cannot override a later failure.
 
@@ -566,7 +567,7 @@ Use the integration method that applies to the operation.
 | Operation | Method |
 | --- | --- |
 | Update a work branch | `git merge` |
-| Integrate an individual change | `git merge --no-ff` |
+| Integrate an individual change | `git merge --no-ff` except for the [single-commit refactor exception](CONCURRENCY.md#sequential-shortcut) |
 | Add an individual change to a batch branch | `git merge --no-ff` |
 | Publish a verified batch | Fast-forward or `git merge --no-ff` |
 

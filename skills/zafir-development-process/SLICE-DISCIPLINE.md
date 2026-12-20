@@ -88,7 +88,7 @@ If an unknown could invalidate the plan, consider a [time-limited investigation]
 
 The user decides the default priority and binding constraints.
 
-1. Record the recommendation, reasons, user decision and lanes in one register note.
+1. Record the recommendation, reasons, lanes and user decision in one register note. When the [single-slice rule](PLANNING.md#single-slice-rule) applies, record its basis instead of a user decision.
 2. Use the register table order to show the agreed priority.
 3. Record actual dependencies and binding execution constraints in `dependsOn`. Never add a dependency solely to express priority.
 

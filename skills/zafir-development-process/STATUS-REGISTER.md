@@ -119,7 +119,7 @@ After approval, set `spec.state` to `approved`. Record the approval date in `spe
 
 ### Step 4 — Slices and investigations
 
-Create one row for each slice or investigation in the agreed order.
+Create one row for each slice or investigation. Preserve the agreed priority. The single-slice rule does not authorise a change to existing priorities.
 
 - Set `spec.state` to `proposed`, `implementation.state` to `not-started` and `verification.state` to `undefined`.
 - Set `specifiable.value` to `true` when specification work can start. Apply the [fixed values](#fixed-values) for an unapproved spec. Record the missing approval as the reason.
@@ -127,13 +127,13 @@ Create one row for each slice or investigation in the agreed order.
 - Record the expected paths in `plannedFiles`. Use `[]` if the paths are unknown.
 - Keep `parallelAllowed` false until the user authorises concurrent execution and the paths meet [Z6](ZAFIR-PROFILE.md#z6--concurrent-execution).
 
-In one dated note, record the recommended order, reasons, user decision, lanes and applicable project authorisation.
+In one dated note, record the recommended order, reasons, lanes and applicable project authorisation. Include the user decision or the basis for the [single-slice rule](PLANNING.md#single-slice-rule).
 
 ### Steps 5.2 and 5.4 — Preparation
 
-At Step 5.2, resolve `governingContext` and record the references. If a required source is missing, mark the assessment as `blocked`. If a gap prevents specification, mark the spec as `blocked`.
+At Step 5.2, check the sources. Resolve `governingContext` and record the references by the [applicable deadline](ZAFIR-PROFILE.md#governing-context-assessment). If a required source is missing, mark the assessment as `blocked`. If a gap prevents specification, mark the spec as `blocked`.
 
-Apply the [Lite preparation rule](PREPARATION.md#52-refine-and-stress-test-the-slice). For an investigation, do not set `spec.state` to `blocked` or `specifiable.value` to `false` solely because the answer is unknown.
+Apply the [refinement checks](PREPARATION.md#52-refine-and-stress-test-the-slice). For an investigation, do not set `spec.state` to `blocked` or `specifiable.value` to `false` solely because the answer is unknown.
 
 After [Markdown approval](SPEC-LAYOUT.md#slice-approval), record the Phase 1 changes.
 
@@ -190,12 +190,12 @@ For registers without Z7, follow [Registers without Z7](MIGRATION.md#registers-w
 
 Apply Z4 and Z5. Verify that each slice and investigation is authoritatively `done` or `won't-do`. Confirm that each placeholder has a completed replacement or a recorded retention decision.
 
-Record the integration commit IDs in `evidence.commits`. In `evidence.tests`, identify the commands run, results, verified revision and source. Use [evidence references](REGISTER-SCHEMA.md#evidence-references) to avoid copying logs.
+Check each integration commit ID against Git history for the applicable slice. Record these IDs in `evidence.commits`. A work branch commit alone does not prove integration. In `evidence.tests`, identify the commands run, results, verified revision and source. Use [evidence references](REGISTER-SCHEMA.md#evidence-references) to avoid copying logs.
 
 - For [reused evidence](STANDING-RULES.md#verification-at-feature-closure), cite the original run and explain why it still covers the closing tree.
 - Identify checks run at closure separately, including document validators.
 
-After the closing checks pass, record `verification.state` as `passed` and `implementation.state` as `done`. Add the `feature closed` note and required metrics.
+In the proposed register, apply the [terminal state rules](#terminal-states). Set `verification.state` to `passed` and `implementation.state` to `done`. Include the `feature closed` note and [required metrics](IMPLEMENTATION.md#step-6--close-the-feature). Validate the proposed register before publishing it. Publish only after all closing checks pass.
 
 ### Terminal states
 
@@ -212,7 +212,7 @@ At Step 0, use this sequence.
 3. Check the execution system, including branches, worktrees and the integrator. Then read the applicable provisional registers.
 4. Confirm ownership before assigning work. If ownership is uncertain, do not assign another worker. Neither `base` nor `implementable` proves activity.
 
-During Stage 3 of Step 5.5, locate the last `Phase: 2` commit on the slice branch. Run the test battery there. Use the implementation plan to identify the first task whose tests still fail.
+During Stage 3 of Step 5.5, locate the last `Phase: 2` commit on the slice branch. Run the test battery there. Use the implementation plan, RED log and subsequent evidence to find the first incomplete task in plan order. Check for failing tests and missing [causal proof](IMPLEMENTATION.md#stage-3--turn-the-tests-green-one-at-a-time), including tests that passed before implementation. Preserve valid proofs. If all tasks are complete, look for the refactoring commit or the no-change result in the plan or slice evidence. If you cannot verify the check for the current changes, repeat it. Otherwise, resume at the next incomplete action.
 
 The following examples use the current Zafir profile. Adapt paths and field names to the project's declared mappings. Candidate queries do not authorise admission.
 

@@ -76,7 +76,7 @@ Track workers, worktrees and admission events in the execution system. Do not ad
 
 The integrator handles one integration at a time. Process candidates in order of readiness. A later candidate may pass an earlier one only because of a declared dependency.
 
-For a short path, use its required review and commits. For slices and investigations, apply the phase requirements. Record [metrics per integration](#metrics-per-integration) for each candidate.
+For a short path, use its required review and commits. For slices and investigations, apply the phase requirements. Apply the [metrics rules](#metrics-per-integration) to each candidate.
 
 For each slice integration, include the trailers `Slice: <id>` and `Phase: integration`. Preserve the original failing-test commits in Git history. Publish only the verified result.
 
@@ -98,7 +98,15 @@ Use this route only if no other work is in execution and the integration branch 
 2. **Prepare the result.** Reconcile [shared records](#registers-and-shared-records) by ID, even when Git reports no conflict. Regenerate applicable files and validate the resulting register.
 3. **Check the evidence.** Compare the proposed result with the tree covered by the last passing whole gate. Include review corrections, Phase 3 changes and reconciled records. Apply the table below. Obtain any required [independent review](ROLES.md#review-requirements) of integration changes.
 4. **Check again immediately before merging.** If the candidate changed, repeat the affected checks and reviews, then repeat this step. If other work started or the integration branch moved, leave the shortcut. Go directly to [individual integration](#individual-integration). Do not restart route selection or wait for a batch.
-5. **Integrate.** Use `git merge --no-ff`. Preserve the original commits. Include the reconciled register and integration evidence.
+5. **Integrate.** Use `git merge --no-ff` unless the exception below applies. Preserve the original commits. Include the reconciled register and integration evidence.
+
+   For a [simplified standalone refactor](SHORT-PATHS.md#simplified-standalone-refactor), the integrator may use `git merge --ff-only <verified-commit>` if all conditions hold:
+
+   - Project rules permit fast-forward integration. No rule or automation requires a merge commit.
+   - The verified commit has one parent. That parent is the current tip of the integration branch.
+   - The commit contains the complete result. All required records and evidence are available without another commit.
+
+   If the fast-forward fails, leave the integration branch unchanged. Resolve the cause. Repeat step 4 and use `git merge --no-ff` if the shortcut still applies.
 6. **Confirm completion.** For a short path, confirm the required commits and evidence. For a slice or investigation, check [completion and dependent work](#completion-and-dependent-work) before releasing dependents.
 
 Apply the [evidence rules](STANDING-RULES.md#reuse-of-verification-evidence) to the actual effects of each change.
@@ -113,12 +121,12 @@ Apply the [evidence rules](STANDING-RULES.md#reuse-of-verification-evidence) to 
 ### Individual integration
 
 1. **Freeze the candidate.** Identify the reviewed commit. For a slice, confirm that [Step 5.7](IMPLEMENTATION.md#57-review-before-done) covered the changes from `base`.
-2. **Update the work branch.** Merge the current integration branch into it. Preserve original commits, their identifiers and `base`. Do not rebase, squash or cherry-pick. Reconcile [shared records](#registers-and-shared-records).
+2. **Update the work branch.** Identify the current integration tip. If the work branch already contains that commit, skip the update merge. Otherwise, merge that commit into the work branch. Preserve original commits, their identifiers and `base`. Do not rebase, squash or cherry-pick. In both cases, reconcile [shared records](#registers-and-shared-records). Apply the stop conditions in step 6 before resolving any conflict.
 3. **Record conflict resolutions.** In the merge commit message, identify each file, the changes retained and the reason.
-4. **Verify the combined tree.** Run focused tests for conflicts and areas changed by the update. Run the whole gate unless the applicable route permits reuse of evidence.
-5. **Review the update.** Compare the merged result with the reviewed candidate. A reviewer who neither made nor directed the integration changes checks the differences. This review supplements the original review.
+4. **Verify the combined tree.** Run focused tests for conflicts and areas changed by the update. For individual integration outside the merge queue, apply the [evidence rules](STANDING-RULES.md#reuse-of-verification-evidence) to the final combined tree, including reconciled records. Run the whole gate after a conflict or when reuse is not permitted.
+5. **Review the update.** Compare the result with the reviewed candidate. An independent [integration reviewer](ROLES.md#review-requirements) checks new differences and conflict resolutions, including effects on consumers and dependencies. If there are no differences, no resolutions and no new interactions, cite the existing review unless the project requires a fresh review. If uncertain, obtain independent review. This rule does not replace Step 5.7 or the reviews required for the merge queue and batches.
 6. **Resolve conflicts within the approved scope.** Stop if a resolution changes approved behaviour or affects another slice's rule, compliance proof or guard. Refer technical decisions within scope to the Slice Lead. Refer product, scope and compliance decisions to the user. Obtain the required decision before continuing. Verify and review any resulting changes.
-7. **Integrate.** Confirm that the integration branch still points to the revision used in step 2. If it moved, repeat from step 2. Otherwise, use `git merge --no-ff`. Include the reconciled register and integration evidence.
+7. **Integrate.** Confirm that the candidate still matches the verified and reviewed result and that the integration tip still matches step 2. If the candidate changed, repeat from step 1. If only the integration tip changed, repeat from step 2. When both checks pass, use `git merge --no-ff`. Include the reconciled register and integration evidence.
 
 ### Merge queue
 
@@ -126,15 +134,19 @@ When one exclusive lease serialises whole gates, use the merge queue by default 
 
 1. Complete the slice tasks and Step 5.7. Request the gate. Do not run a separate integration gate.
 2. When the lease is available, merge the current integration branch into the slice branch. Follow individual integration steps 2–3. For a code conflict, release the lease and return the slice to its team. Always reconcile shared records by ID.
-3. For a clean merge, run Step 5.6 on that exact commit under the lease. In parallel, an independent reviewer checks the update, including files changed on both sides.
-4. Integrate immediately after the gate and review pass and all required decisions are resolved. Apply individual integration steps 6–7. If verification or review fails, do not integrate. Release the lease and return the findings.
+3. After reconciliation, ensure the candidate commit includes the complete result. Run Step 5.6 on that exact commit under the lease. In parallel, an independent reviewer checks the update, including files changed on both sides.
+4. Apply the decision rules in individual integration step 6. If verification or review fails, release the lease and return the findings. Before publication, check both revisions:
+
+   - If the candidate changed, release the lease. Return to step 1 of this queue and reassess the review.
+   - If only the integration tip changed, repeat from step 2 of this queue under the lease. Repeat verification and independent integration review.
+   - If both revisions still match, all checks passed and all decisions are resolved, integrate immediately with `git merge --no-ff`. Include the reconciled register and integration evidence. Release the lease.
 5. After integration, complete Phase 3 on the integration branch. Include only documentation and evidence. Run the applicable document validators. If Phase 3 is incomplete, keep dependent work on hold.
 
 Do not combine Phase 3 with the last green step in this route.
 
 ### Routing a ready slice outside the merge queue
 
-Before Step 5.6, merge the current integration branch into the slice branch. Preserve the original commits. Reconcile shared records and apply the conflict rules in individual integration steps 2, 3 and 6. Obtain the required independent review of integration changes.
+Before Step 5.6, apply individual integration steps 2, 3 and 6. Obtain independent review of any integration changes.
 
 After Phase 3, use `git merge-tree --write-tree` to compute the proposed merge without a worktree.
 
@@ -146,7 +158,7 @@ Compare the result with the tree covered by the last passing whole gate. Apply [
 | Only eligible documentation differs | Integrate individually. | Run the applicable document validators. |
 | Code differs, the merge is clean and other eligible candidates are ready for the same batch | Join the [batch](#batches). | Run one whole gate for the batch. |
 | Code differs, the merge is clean and no such batch is available | Use [individual integration](#individual-integration) without waiting. | Run the whole gate on the combined tree. |
-| The merge has conflicts | Return to the slice branch. Apply individual integration steps 2–5. | Run the slice's whole gate again and reassess the route. |
+| The merge has conflicts | Return to the slice branch. Apply individual integration steps 2–6. | Use the whole gate from step 4 to reassess the route. |
 
 Classify changes by their effect. Tests, migrations, scripts, build files and fixtures count as code. Treat generated files that affect execution, testing or compilation as code, even in the documentation directory.
 
@@ -167,14 +179,16 @@ Use a batch to integrate several ready changes together. Eligible candidates inc
 
 ### Metrics per integration
 
-Record these metrics for each candidate in the integration commit or the batch closure commit:
+For a short path integrated through the [sequential shortcut](#sequential-shortcut) outside a feature, omit the four metrics below unless the project requires them. Keep all required verification, review and integration evidence.
+
+When required, record these metrics for each candidate in the integration commit or the batch closure commit:
 
 - Time from admission to integration.
 - Conflicts and time spent resolving them.
 - Number of whole-gate runs.
 - Amendments and specification gaps.
 
-You may review the metrics at any integration. Aggregate them from Git at Step 6.
+For slices, cite existing Git records for any metric they establish unambiguously. Record only missing values. Keep queue time separate from total time since admission for [Step 6](IMPLEMENTATION.md#step-6--close-the-feature). Do not infer zero from missing evidence. Aggregate the metrics from Git at Step 6. If you total whole-gate runs, count each shared batch run once.
 
 ### Completion and dependent work
 

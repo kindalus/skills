@@ -155,7 +155,7 @@ For `kind = investigation`, use the [investigation procedure](SLICE-DISCIPLINE.m
 | 2. Brainstorm | Approved `brainstorm.md` and provisional project profile, when applicable | [PLANNING.md](PLANNING.md#step-2--brainstorm), [SPEC-LAYOUT.md](SPEC-LAYOUT.md) |
 | 3.1. Define architecture | Approved architecture and confirmed project profile | [PLANNING.md](PLANNING.md#31-project-architecture-docsspecsarchitecturemd), [ARCHITECTURE-GUIDELINE.md](ARCHITECTURE-GUIDELINE.md), [SPEC-LAYOUT.md](SPEC-LAYOUT.md) |
 | 3.2. Design the feature | Approved `design.md` or recorded deferral | [PLANNING.md](PLANNING.md#32-feature-design-docsspecsfeature-slugdesignmd), [SPEC-LAYOUT.md](SPEC-LAYOUT.md) |
-| 4. Plan the slices | Slice specs, classifications, dependencies, register rows and agreed order | [PLANNING.md](PLANNING.md#step-4--plan-cut-into-slices), [SLICE-DISCIPLINE.md](SLICE-DISCIPLINE.md), [SPEC-LAYOUT.md](SPEC-LAYOUT.md) |
+| 4. Plan the slices | Slice specs, classifications, dependencies, register rows and execution order | [PLANNING.md](PLANNING.md#step-4--plan-cut-into-slices), [SLICE-DISCIPLINE.md](SLICE-DISCIPLINE.md), [SPEC-LAYOUT.md](SPEC-LAYOUT.md) |
 | 5.1. Identify the slice | Selected slice and confirmed classification | [PREPARATION.md](PREPARATION.md#51-pick-or-create-the-slice) |
 | 5.2. Refine the slice | Resolved requirements or recorded blockers | [PREPARATION.md](PREPARATION.md#52-refine-and-stress-test-the-slice) |
 | 5.3. Maintain documentation | Current specifications and register | [PREPARATION.md](PREPARATION.md#53-keep-documentation-in-sync), [STATUS-REGISTER.md](STATUS-REGISTER.md) |
@@ -175,7 +175,7 @@ For `kind = investigation`, use the [investigation procedure](SLICE-DISCIPLINE.m
 | 2 | On approval |
 | 3.1 | On approval if Step 3.1 has changes. See [default deferral](PLANNING.md#default-deferral-in-the-architecture-commit). |
 | 3.2 | On approval or deferral unless Step 3.1 already recorded the same deferral and no changes remain |
-| 4 | When the user agrees to the plan |
+| 4 | On plan agreement or after verifying the [single-slice rule](PLANNING.md#single-slice-rule) |
 | 5.1 | None |
 | 5.2 | Include the results in Phase 1 |
 | 5.3 | Commit each update with the change that requires it |
@@ -183,7 +183,7 @@ For `kind = investigation`, use the [investigation procedure](SLICE-DISCIPLINE.m
 | 5.5 | Phase 2 |
 | 5.6 | Record the verification evidence in the applicable phase |
 | 5.7 | Phase 3 |
-| Integration | Integration commit |
+| Integration | Integration commit or the verified refactor commit under the [sequential shortcut](CONCURRENCY.md#sequential-shortcut) |
 | 6 | Feature closure commit |
 
 Follow the applicable procedure for the exact commit contents and permitted phase combinations.
@@ -311,16 +311,15 @@ Do not discard, revert or commit unrelated changes without user authorisation.
 
 #### 0.6 Present the execution plan
 
-Give the user the following information:
+State the request type, the intended result and the planned marker commits. For each action, give the check that confirms success. Keep the plan brief for a single change.
 
-- The request type.
-- The identified work.
-- The starting point or resume point.
-- The working tree status.
-- The planned actions.
-- The verification check for each action.
-- The planned marker commits.
-- Any unresolved blocker.
+Include these details when they apply:
+
+- For resumed work, identify the first incomplete action.
+- If existing changes affect the work, explain how you will protect them.
+- If a blocker remains, identify the affected action and the decision or evidence needed.
+
+Include any additional details required by the selected procedure or requested by the user.
 
 Follow [Goal-Driven Execution](PRINCIPLES.md#p4-goal-driven-execution) when you prepare the plan.
 

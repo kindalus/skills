@@ -492,16 +492,7 @@ For an investigation, follow the [investigation procedure](SLICE-DISCIPLINE.md#i
 
 #### Stage 1 — Implementation plan
 
-Add the implementation plan to the slice spec.
-
-Include:
-
-- The implementation tasks.
-- The scenarios and tests for each task.
-- The scope of the changes.
-- The execution order.
-
-For a single task, you may use the one-line plan in [Stage 1 — Plan](IMPLEMENTATION.md#stage-1--plan).
+Follow [Stage 1 — Plan](IMPLEMENTATION.md#stage-1--plan). Reuse the task order, scenarios, planned checks and scope already in the slice spec. Add only missing details.
 
 #### Derived scenarios
 
@@ -612,12 +603,17 @@ If the feature requires an architecture change, return to Step 3.1.
 
 #### Design deferral
 
-Apply the following rules.
+Check whether the approved documents explain enough to define the work and its dependencies. Consider how modules interact, who owns shared data and how failures affect other operations.
+
+- If a missing design decision prevents planning, explain the consequence and recommend a feature design. Do not defer by default in this case.
+- If the documents are sufficient and only implementation details remain, apply the `lite` default or recommend deferral in a `full` project. Do not repeat a decision that still applies.
+
+A deferral permits planning only the work supported by approved sources. This can include an [investigation](SLICE-DISCIPLINE.md#investigations). Resolve missing requirements in Step 2 and architecture changes in Step 3.1.
 
 | Profile | Deferral rule |
 |---|---|
 | `full` | Defer the design only when the user explicitly requests or approves the deferral. |
-| `lite` | Defer the design by default. |
+| `lite` | Defer the design by default. Apply this default only when the approved sources support planning. |
 
 Record the deferral in the [status register](STATUS-REGISTER.md#steps-31-and-32--feature). Keep the approved `brainstorm.md` unchanged if the only change is the deferral. Preserve earlier deferral records.
 
@@ -841,7 +837,9 @@ Do not treat an observation as an approved decision.
 
 The user can change the project profile or architecture style at any time.
 
-Obtain user approval for every change to `architecture.md`.
+Obtain user approval by path and version for the initial `architecture.md` and every [architecture change](#architecture-changes).
+
+For other edits, compare the document with the approved version. Reuse the [verified approval](#approval-verification) only for spelling or formatting corrections that preserve meaning and for the addition of the approval record. Keep the original approval reference. If any other edit is present or the effect is uncertain, obtain approval for the updated document.
 
 Use the following rules to determine when a `Decisions` entry is mandatory.
 
@@ -971,8 +969,8 @@ For an investigation, use the following rules instead of the implementation comm
 | Commit | When | Technical contents |
 |---|---|---|
 | Skeleton | Stage 2, when new types or signatures are required. | Declarations, fail-closed implementations and applicable M1 changes. |
-| Test plumbing | Stage 2, when test fixtures cannot reach the target operation. | Only the changes necessary to enable the tests. |
-| Tests | Stage 2, before implementing the behaviour. | All planned tests and the RED log. |
+| Test plumbing | Stage 2, when existing test support cannot reach the target operation or observe its result. | Only the changes necessary to enable the tests. |
+| Tests | Stage 2, before implementing the behaviour. | All planned tests, their local setup and the [RED summary](IMPLEMENTATION.md#stage-2--write-all-the-slices-tests-the-red). |
 | Green step | Stage 3, after the applicable tests pass. | The changes that make those tests pass. |
 | Refactor | After all slice tests pass and before verification and review. | Refactoring changes only. |
 
@@ -985,7 +983,7 @@ The first Phase 2 commit can be a skeleton, test plumbing or tests commit.
 Include the following items in that commit:
 
 - The applicable technical changes.
-- The implementation plan from Stage 1.
+- Any changes needed to complete the Stage 1 plan in the slice spec.
 - The required status register updates, including `base`, `evidence.commits` and `nextAction`.
 
 Restrictions on technical contents do not exclude mandatory documentation or register updates.
@@ -1006,16 +1004,7 @@ Include the status register only when its contents change.
 
 #### Refactoring
 
-After all slice tests pass, follow the refactoring procedure in [Step 5.5](IMPLEMENTATION.md#55-plan-write-the-slices-tests-then-implement-one-test-at-a-time).
-
-Verify that all tests still pass.
-
-If refactoring changes the code, create a separate Phase 2 commit.
-
-If refactoring produces no changes:
-
-- Record the result in the implementation plan.
-- Do not create an empty commit.
+Follow the [refactoring check in Stage 3](IMPLEMENTATION.md#stage-3--turn-the-tests-green-one-at-a-time). Commit refactoring changes separately in Phase 2. If no change is needed, include the result in the next required commit unless it is already recorded.
 
 ### Phase 3 — Completion
 
@@ -1116,7 +1105,9 @@ Investigations have no green step. For an implementation slice, combine these co
 - Refactoring produces no changes.
 - Phase 3 precedes integration.
 
-Complete Step 5.6 and Step 5.7 on the uncommitted final tree before creating the combined commit.
+If the work branch needs an update merge before Step 5.6, commit the verified last green step separately in Phase 2 before the merge. Keep Phase 3 separate. Do not discard pending changes.
+
+Otherwise, complete Step 5.6 and Step 5.7 on the uncommitted final tree before creating the combined commit. Repeat the applicable checks after corrections.
 
 Include:
 

@@ -12,7 +12,7 @@ Record the choice at the top of `docs/specs/architecture.md`. Use `Architecture 
 - If the user adopts a style, add a `Decisions` entry. Apply the style at Step 5.5. Verify it at Step 5.7.
 - Change an adopted style only through an approved decision or an explicit user instruction. Update the header and add a `Decisions` entry, including when the user replaces the style with `none`.
 
-Obtain approval for each change to `architecture.md`. Follow [Profile and architecture style](SPEC-LAYOUT.md#profile-and-architecture-style) for existing projects and approval requirements.
+Follow [Existing projects](SPEC-LAYOUT.md#existing-projects) for missing information and [Changes and approval](SPEC-LAYOUT.md#changes-and-approval) for edits to `architecture.md`.
 
 ## Ports for every I/O operation
 

@@ -111,6 +111,8 @@ Do not request confirmation when the classification criteria determine the resul
 
 ## Classification confirmation
 
-At Step 5.1 and when new evidence changes the impact or risk, reassess the lane. Update the spec and complete any missing preparation before proceeding. Recheck admission, capacity and review requirements. Apply the [reapproval rules](SPEC-LAYOUT.md#changes-and-reapproval) when applicable.
+At Step 5.1, check whether the evidence from Step 4 still covers the current scope, consumers, dependencies and consequences of failure. If it does and the criteria still support the recorded lane, reuse the assessment.
+
+If evidence is missing or no longer applies, [trace the impact](#trace-the-impact) again. Limit the check to affected paths only when you can establish their boundaries. Reassess the lane whenever new evidence changes the impact or risk. Update the spec as needed and complete any missing preparation before proceeding. Recheck admission, capacity and review requirements. Apply the [reapproval rules](SPEC-LAYOUT.md#changes-and-reapproval) when applicable.
 
 If the classification is uncertain, follow [Classification uncertainty](#classification-uncertainty).

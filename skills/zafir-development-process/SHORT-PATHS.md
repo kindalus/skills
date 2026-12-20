@@ -68,7 +68,7 @@ Resolve open decisions before editing code. Respect project approval requirement
 2. Run the whole gate on the starting revision of the work branch. All checks must pass before you change the code.
 3. Make one logical change at a time. Include the [refactor record](#refactor-record) with the first change. Run the whole gate before each commit. Commit only after all checks pass.
 4. Confirm that the passing gate evidence covers the final result. Recheck the actual changes against the eligibility conditions. Apply the [review requirements](ROLES.md#review-requirements). Compare the result with the goal and the initial evidence. Preserve the required written confirmations for [M1 and M2](IMPLEMENTATION.md#mechanical-amendment-classes).
-5. The integrator merges the change through the integration queue.
+5. The integrator merges the change through the integration queue. For a simplified refactor, check the [fast-forward conditions](CONCURRENCY.md#sequential-shortcut).
 
 ### Refactor record
 
@@ -90,7 +90,7 @@ Apply this procedure when the user selects the `lite` profile. Follow [Planning]
 | 1 | Check the governing context as usual. |
 | 2 | Use one `brainstorm.md` in the project slug directory by default. Obtain approval for the initial document. Add later create, read, update or delete requirements as sections. Obtain approval for each addition by path and version before planning its slices. |
 | 3.1 | Maintain `architecture.md`. Record `Profile: lite`, the architecture style, stack and constraints. Use `Architecture style: none` if the user selects no style. A module map is optional. |
-| 3.2 | Defer the feature design by default without asking. Follow the [design deferral rules](SPEC-LAYOUT.md#design-deferral). Check whether [Step 3.1](PLANNING.md#default-deferral-in-the-architecture-commit) already recorded the deferral. |
+| 3.2 | Defer the feature design without asking when the approved sources support planning and the user has not requested a design. Follow the [design deferral rules](SPEC-LAYOUT.md#design-deferral). Check whether [Step 3.1](PLANNING.md#default-deferral-in-the-architecture-commit) already recorded the deferral. |
 | 4 | Plan slices and tiers as usual. Select the [lane](CLASSIFICATION.md#slice-classification) for each slice by impact and risk. |
 | 5 | Apply the preparation and implementation rules below. |
 | 6 | Follow the standard [feature closure procedure](IMPLEMENTATION.md#step-6--close-the-feature). |
@@ -101,7 +101,7 @@ For an existing project, preserve approved choices. Follow [Existing projects](S
 
 ### Preparation and implementation
 
-Follow [Preparation](PREPARATION.md) for context, approval and admission. For Local and Transversal slices, follow all requirements for the selected lane. For Lite slices, follow the [Lite preparation rule](PREPARATION.md#52-refine-and-stress-test-the-slice) before proceeding directly to Step 5.4.
+Follow [Preparation](PREPARATION.md) for context, approval and admission. Apply the [refinement checks](PREPARATION.md#52-refine-and-stress-test-the-slice) and all requirements for the selected lane.
 
 - For an implementation slice, check the approved seams and scenarios for the Lite lane or the impact map for Local and Transversal. Complete the three stages of [Step 5.5](IMPLEMENTATION.md#55-plan-write-the-slices-tests-then-implement-one-test-at-a-time).
 - For an investigation, check the approved criteria and method and any required impact map at admission. Use the [investigation procedure](SLICE-DISCIPLINE.md#investigations) at Step 5.5.
@@ -114,19 +114,24 @@ Keep [Phase 1](SPEC-LAYOUT.md#phase-1--preparation) separate. Only the [final co
 
 **Phase 3 with the last green step**
 
-An investigation has no green step. For an implementation slice, combine these commits only if refactoring produces no changes and Phase 3 precedes integration. Never use this combination in a merge queue.
-
-Run Step 5.6 and Step 5.7 on the uncommitted final tree. Repeat the applicable checks after corrections. Include the last green change, review corrections, final spec, evidence and register updates. Use the trailer `Phase: 3`.
+For implementation slices only, check the linked conditions before leaving the last green step uncommitted. Never use this combination in a merge queue.
 
 ## Bug fix workflow
 
 For a bug fix, skip the slice workflow and start at action 1. For a trivial change, start at action 2.
 
 1. **Diagnose.** Before forming a hypothesis, reproduce the exact failure with a test, script or request on the work branch. Reduce the reproduction to the smallest failing case. Rank the hypotheses and change one variable at a time to identify the cause. Reassess the [impact and risk](CLASSIFICATION.md#trace-the-impact) after diagnosis. If the request requires new functionality, return to [Step 1](PLANNING.md#step-1--governing-context-check).
-2. **Test.** For a bug fix, adapt an existing test or write a test at the seam where the defect occurs. For a trivial change, write a test for the requested behaviour. Confirm that the test fails for the expected reason. Commit the failing test alone. Name the defect or requested behaviour in the commit message.
+2. **Test.** For a bug fix, reuse the test from action 1 if it checks the expected behaviour at the seam where the defect occurs. Otherwise, adapt an existing test or write one at that seam. For a trivial change, write a test for the requested behaviour. Confirm that the test fails for the expected reason. Commit the failing test alone. Name the defect or requested behaviour in the commit message.
 3. **Implement.** Change only the code necessary to correct the defect or deliver the requested behaviour.
 4. **Verify and review.** Run the whole gate. Confirm the [required review](ROLES.md#review-requirements) from the actual changes and their effects. Review the changes against [Surgical Changes](PRINCIPLES.md#p3-surgical-changes). Resolve findings and repeat the required checks.
-5. **Confirm and commit.** Check the result against the governing context. Commit the verified change and any resulting `CONTEXT.md` or wiki updates. For a trivial change, include a register note naming the affected feature. If no feature applies, use the commit message as the record.
+5. **Confirm and commit.** Check the result against the governing context. Commit the verified change and any resulting `CONTEXT.md` or wiki updates.
+
+   For a trivial change, use the first applicable rule:
+
+   - If no feature applies, use the commit message as the record.
+   - If a register exists or another rule requires one, include a register note naming the affected feature.
+   - Otherwise, name the affected feature in the commit message. Do not create a register solely for this note.
+
 6. **Integrate.** The integrator merges the work branch through the integration queue. Use `git merge --no-ff` for an individual change or its merge into a batch.
 
 Confirm that the failing-test commit, verified-change commit and merge commit exist. Verify that passing gate evidence covers the result on the integration branch.

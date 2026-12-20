@@ -133,4 +133,6 @@ Include:
 - The review date.
 - The model name, if the reviewer is an agent.
 
+For Step 5.7, identify the reviewed version and outcome. For a limited follow-up, reference the complete review and identify the corrections, affected areas and how each finding was resolved. Reuse existing evidence references. Preserve earlier records.
+
 Record amendment class confirmations in writing according to the applicable amendment procedure.
