@@ -23,6 +23,22 @@ For new work, keep [Phase 1](SPEC-LAYOUT.md#phase-1--preparation) separate from 
 
 For a valid earlier Lite commit that combined Phase 1 with the first Phase 2 commit, preserve its `Phase: 2` trailer and use its parent as `base`. Check the approval, register and commit contents under the original rules. Do not split the commit, repeat the approval or rewrite history. If the evidence is incomplete, follow the [resume procedure](SKILL.md#04-determine-the-resume-point).
 
+## Process revision 2026-12-20
+
+Apply this revision to new work. Keep the original process version for slices that have started Step 5.5. No register migration is required.
+
+- Check the [single-slice rule](PLANNING.md#single-slice-rule) before requesting plan agreement. Keep explicit approval of the slice specification.
+- Reuse valid evidence for [verification](STANDING-RULES.md#reuse-of-verification-evidence) and [review](IMPLEMENTATION.md#57-review-before-done). Check the scope of each correction.
+- Follow the [integration queue](CONCURRENCY.md#integration-queue) when a candidate or the integration branch changes. Confirm integration in Git before [feature closure](IMPLEMENTATION.md#step-6--close-the-feature).
+
+### Skill maintenance roadmap — Phase 4 deferred
+
+Phase 4 of the skill review is on hold until maintainers have tested version 2026-12-20 as published on real work. This roadmap adds no steps to feature delivery.
+
+After the trial, compare Lite, Local and Transversal work with similar past changes. Use existing records to assess decision delays, repeated checks, corrections after review and the effort to resume work.
+
+Use the findings to decide whether to reduce paperwork for Lite features, narrow the required reading, consolidate duplicate rules or automate mechanical checks. Preserve the quality controls that prevented errors.
+
 ## Process revision 2026-12-19.2
 
 Apply this second revision of 2026-12-19 to new work. Keep the original process version for slices that have started Step 5.5. No register migration is required.
