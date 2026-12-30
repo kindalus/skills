@@ -71,11 +71,15 @@ A [provisional brief](integration/parallel.md) grants no formal admission. Never
 
 Track ID, current action, owner, last verified activity and next trigger. Use Courier and Herdr state. Report changes, blockers and results. Show the full table on request or when needed to decide. Do not copy the register into the pipeline.
 
+## Launch helper
+
+Use [scripts/launch.py](references/launch.md) for preparers and Slice Leads. Write the brief before launch. The launcher manages the worktree, Herdr session, Courier registration and first prompt. For an interrupted start, follow [Relaunch](references/launch.md#relaunch). Confirm eligibility before launch. Use unattended permissions only when authorised.
+
 ## Preparers
 
 1. Check `specifiable.value`, scope, current ownership and direct and indirect dependencies. If a dependency is in progress, wait for its Phase 3 or integration. Apply [early preparation](integration/parallel.md) only if the user authorised it. A blocked slice keeps its place.
-2. Follow [Naming](references/naming.md#table). Create `prep/<slice>` from current main in its own workspace. Start one preparer in the root pane. Register the agent and its pane in Courier.
-3. Write `J/briefs/prep-<slice>.md`. Include ID, specification, process path, main SHA, worktree, binding decisions, any pinned inputs and the [preparer card](preparation/preparer.md). Send its path and hash. Track active preparers in `J/preparers.txt`.
+2. Write `J/briefs/prep-<slice>.md`. Include the ID, specification, process path, full main SHA, [worktree path](references/naming.md#table), binding decisions, pinned inputs and [preparer card](preparation/preparer.md).
+3. Use the [launcher](references/launch.md) with role `preparer`. Confirm the first reply and the entry in `J/preparers.txt`.
 4. Serve [consultant requests](consultants/consultants.md#queue) and owner questions. At handoff, verify the approval. Then [publish Phase 1](integration/integration.md#documentation-batches). Update ownership and membership. Apply the cleanup rules before removing worktrees.
 
 ## Bugs

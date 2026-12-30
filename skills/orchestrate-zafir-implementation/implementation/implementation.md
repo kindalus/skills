@@ -13,9 +13,9 @@ The orchestrator coordinates one Slice Lead per admitted slice. The lead delegat
 ## Launch
 
 1. Check the current [admission](../SKILL.md#admission) and ownership. For a new slice branch use the published Phase 1 `base`. If necessary, merge the integration commit that the integrator checked at admission. Preserve the original base. Resume an existing branch only after checking its HEAD and pending changes.
-2. From the repository workspace use `herdr worktree create --cwd <repo> --branch slice/<slice> --base <base> --path <repo>/.worktrees/<slice> --label <slice> --no-focus`. For an existing checkout use `herdr worktree open --workspace <repo workspace> --path <worktree> --label <slice>`. Follow [Naming](../references/naming.md#table).
-3. Write `J/briefs/impl-<slice>.md`. Include the process version, skill path, specification path, base and current commit ID. Include the route, workspace, admission evidence, decisions, host rules and thread. Add the handover or provisional instructions when applicable. Identify existing evidence by path and SHA-256 hash.
-4. Start the lead in the workspace root pane with the authorised harness and model. Register the lead and pane in the orchestration space. Send the brief path and hash. Confirm HEAD, plan and any required estimate in the first delivery.
+2. Write `J/briefs/impl-<slice>.md`. Include the process version, skill and specification paths, full base SHA and current commit ID. Include the route, [planned workspace](../references/naming.md#table), admission evidence, decisions, host rules and thread. Add the handover or provisional instructions when applicable. Identify existing evidence by path and SHA-256 hash.
+3. Use the [launcher](../references/launch.md) with role `lead` and `--base <Phase 1 SHA>`. For a failed start, follow [Relaunch](../references/launch.md#relaunch). Never create a second checkout for the same lead.
+4. Confirm HEAD, plan and any required estimate in the first delivery.
 
 ## Serve
 
